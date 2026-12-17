@@ -833,6 +833,44 @@ function getNode(fs,path){
   for(const seg of parts){if(!node||node.type!=="dir"||!node.children[seg])return null;node=node.children[seg];}
   return node;
 }
+function lcp(arr){
+  if(!arr.length)return "";
+  let p=arr[0];
+  for(const s of arr){while(!s.startsWith(p))p=p.slice(0,-1);}
+  return p;
+}
+// Tab completion for the simulated terminal.
+// Returns {value} to rewrite the input line, {options} to list choices, or null.
+function completeInput(line,shell){
+  const trailingSpace=/\s$/.test(line);
+  const toks=tokenize(line);
+  const isFirst=toks.length===0||(toks.length===1&&!trailingSpace);
+  const frag=trailingSpace?"":(toks[toks.length-1]||"");
+  const linePrefix=line.slice(0,line.length-frag.length);
+  let items=[]; // {replace, display, trailing}
+  if(isFirst){
+    let cmds;
+    if(shell._mode==="msf")cmds=["back","clear","exit","exploit","help","options","run","search","set","show","use"];
+    else cmds=["cat","cd","clear","echo","grep","help","id","ls","pwd","whoami"].concat(Object.keys(shell.tools));
+    items=cmds.filter(c=>c.startsWith(frag)).sort().map(c=>({replace:c,display:c,trailing:" "}));
+  } else if(shell._mode!=="msf"){
+    const slash=frag.lastIndexOf("/");
+    const dirPart=slash>=0?frag.slice(0,slash+1):"";
+    const prefix=slash>=0?frag.slice(slash+1):frag;
+    const node=getNode(shell.fs,normPath(shell.cwd,dirPart||"."));
+    if(node&&node.type==="dir"){
+      items=Object.keys(node.children).filter(n=>n.startsWith(prefix)).sort().map(n=>{
+        const isDir=node.children[n].type==="dir";
+        return {replace:dirPart+n,display:n+(isDir?"/":""),trailing:isDir?"/":" "};
+      });
+    }
+  }
+  if(items.length===0)return null;
+  if(items.length===1)return {value:linePrefix+items[0].replace+items[0].trailing};
+  const common=lcp(items.map(i=>i.replace));
+  if(common.length>frag.length)return {value:linePrefix+common};
+  return {value:null,options:items.map(i=>i.display)};
+}
 
 function makeShell(spec){
   const shell={user:spec.user,host:spec.host,cwd:spec.cwd,fs:spec.fs,tools:spec.tools||{},
@@ -861,7 +899,7 @@ function runCommand(shell,line){
     return{lines:[
       {t:"Built-in: pwd, ls, cd, cat, grep, echo, whoami, id, clear",c:"white"},
       tools.length?{t:"This mission's tools: "+tools.join(", "),c:"cyan"}:"",
-      {t:"Use the task checklist on the right to see what to try. ↑ recalls commands.",c:"dim"}
+      {t:"Use the task checklist on the right to see what to try. ↑ recalls commands, Tab completes them.",c:"dim"}
     ],info};
   }
   if(cmd==="whoami")return{lines:[shell.promptUser()],info};
@@ -1163,6 +1201,17 @@ function wireLab(m){
     if(e.key==="Enter"){const v=input.value;input.value="";submit(v);}
     else if(e.key==="ArrowUp"){if(cmdHistory.length){histIdx=Math.max(0,histIdx-1);input.value=cmdHistory[histIdx]||"";e.preventDefault();}}
     else if(e.key==="ArrowDown"){if(cmdHistory.length){histIdx=Math.min(cmdHistory.length,histIdx+1);input.value=cmdHistory[histIdx]||"";e.preventDefault();}}
+    else if(e.key==="Tab"){
+      e.preventDefault();
+      const comp=completeInput(input.value,activeShell);
+      if(!comp)return;
+      if(comp.value!=null)input.value=comp.value;
+      if(comp.options){
+        echoLine('<span class="l prompt-line">'+psHTML()+' <span class="cmd">'+esc(input.value)+'</span></span>');
+        echoLine(lineHTML({t:comp.options.join("  "),c:"dim"}));
+        scroll();
+      }
+    }
   });
   termEl.addEventListener("click",()=>input.focus());
   main.querySelector(".term-input-row").addEventListener("click",()=>input.focus());
