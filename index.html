@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Foothold</title>
-<meta name="claude:search" content="Foothold is an interactive browser game that teaches ethical penetration testing and Linux terminal basics through a simulated shell. Players work an authorized lab engagement across six bite-sized missions — recon, scanning with nmap, web enumeration, gaining access, and privilege escalation — typing real commands into a working terminal and passing short knowledge checks. It plays like a hacking training range or a hands-on CTF tutorial with an amber-phosphor console." />
+<meta name="claude:search" content="Foothold is an interactive browser game that teaches ethical penetration testing and Linux terminal basics through a simulated shell. Players work an authorized assessment across seven short modules — Linux basics, recon, nmap scanning, web enumeration, gaining access, privilege escalation, and exploiting a service with Metasploit — typing real commands into a working terminal and passing short knowledge checks. It plays like a hands-on CTF tutorial on a simulated Kali box with an amber-phosphor console." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -239,22 +239,22 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 <!-- authorization gate -->
 <div class="gate" id="gate">
   <div class="gate-box">
-    <div class="glabel">Rules of engagement</div>
-    <h2>Before you touch a keyboard</h2>
-    <p>Foothold is a training range. Every command you run here hits a simulated network built for this game — nothing leaves your browser. The point is to learn the craft the way professionals practice it: <b>legally, and with permission.</b></p>
+    <div class="glabel">Ground rules</div>
+    <h2>One quick thing first</h2>
+    <p>Foothold is a safe place to learn. Every command you type hits a simulated network built into the page — nothing leaves your browser. The goal is to learn the craft the way working security people actually do it: <b>legally, and only with permission.</b></p>
     <div class="roe">
       <ul>
         <li>Test only systems you own or have <b>written authorization</b> to assess.</li>
         <li>Stay inside the agreed scope. Out of scope is out of bounds.</li>
         <li>Unauthorized access to computers is a crime in most countries.</li>
-        <li>Practice on legal ranges: Hack The Box, TryHackMe, PortSwigger, OverTheWire, or your own lab.</li>
+        <li>Practice on legal sites: Hack The Box, TryHackMe, PortSwigger, OverTheWire, or your own lab.</li>
       </ul>
     </div>
     <label class="ackrow">
       <input type="checkbox" id="ackbox" />
       <span>I understand I will only use these skills on systems I am authorized to test.</span>
     </label>
-    <button class="btn" id="ackbtn" disabled>Enter the range</button>
+    <button class="btn" id="ackbtn" disabled>Start learning</button>
   </div>
 </div>
 
@@ -262,7 +262,7 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
   <div class="brand">foothold<span class="dot">.</span><span class="cur"></span></div>
   <div class="spacer"></div>
   <div class="stat" title="Experience points"><span>XP</span><b id="xpval">0</b></div>
-  <div class="stat"><b id="donecount">0</b><span>/6 missions</span></div>
+  <div class="stat"><b id="donecount">0</b><span>/7 modules</span></div>
   <div class="xp-ring" id="ring" style="--p:0"><span id="ringpct">0%</span></div>
   <button class="icon-btn" id="themebtn" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
   <button class="icon-btn" id="resetbtn" title="Reset all progress" aria-label="Reset progress">↺</button>
@@ -270,10 +270,10 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 
 <div class="shell">
   <nav class="rail">
-    <h2>Engagement path</h2>
+    <h2>Your path</h2>
     <ul class="mlist" id="mlist"></ul>
     <div class="rail-foot">
-      A simulated range for learning. Real engagements need a signed scope and rules of engagement.
+      A simulated lab, safe to experiment in. On a real job, a penetration test starts with a signed scope and rules of engagement.
     </div>
   </nav>
   <main class="main" id="main"><!-- mission renders here --></main>
@@ -301,16 +301,16 @@ const MISSIONS = [
 {
   id:"m0", num:"00", code:"TERMINAL", est:"7 min",
   title:"Speak to the machine",
-  sub:"Every engagement runs through a shell. Learn to move, read, and search before you ever scan a target.",
+  sub:"It all runs through a shell. Get comfortable moving around, reading files, and searching before you ever scan a target.",
   tags:["Linux","shell","navigation"],
-  brief:{from:"// onboarding — read before you start",
+  brief:{from:"// new to the terminal? start here",
     lines:[
-      "Welcome to the range, recruit. Your attack box is a Linux machine, and the only way in is the shell — a text conversation with the computer.",
-      "You've been dropped into a practice home directory with a few files. Your first job is simple: find your way around, read what's there, and learn to search. These five moves are the ones you'll use in every mission that follows."
+      "Your working machine is a Linux box, and everything happens through the shell — a text conversation with the computer. Hacking starts with being able to move around one comfortably.",
+      "You're in a practice home directory with a few files. Find your way around, read what's there, and learn to search. These five moves show up in every module that follows."
     ]},
   cards:[
     {i:"map",h:"The prompt tells you where you are",
-     html:`<p>A shell prompt looks like <span class="cmdtag">recruit@range:~$</span>. Read it left to right: your <b>user</b>, the <b>@</b>, the <b>host</b> (machine name), then your <b>location</b>. The <span class="cmdtag">~</span> is shorthand for your home directory, and <span class="cmdtag">$</span> means a normal user (a <span class="cmdtag">#</span> would mean root — full control).</p>
+     html:`<p>A shell prompt looks like <span class="cmdtag">analyst@kali:~$</span>. Read it left to right: your <b>user</b>, the <b>@</b>, the <b>host</b> (machine name), then your <b>location</b>. The <span class="cmdtag">~</span> is shorthand for your home directory, and <span class="cmdtag">$</span> means a normal user (a <span class="cmdtag">#</span> would mean root — full control).</p>
      <ul><li>See where you are: <span class="cmdtag">pwd</span> (print working directory)</li><li>Look around: <span class="cmdtag">ls</span> (list)</li></ul>`},
     {i:"flags",h:"Flags change what a command does",
      html:`<p>Most commands take <b>flags</b> — short switches starting with <span class="cmdtag">-</span>. They stack. <span class="cmdtag">ls -l</span> shows a long, detailed list; <span class="cmdtag">ls -a</span> reveals hidden files (ones whose names start with a dot); <span class="cmdtag">ls -la</span> does both at once.</p>
@@ -322,12 +322,12 @@ const MISSIONS = [
      html:`<p><span class="cmdtag">grep</span> finds lines that match a word. <span class="cmdtag">grep password creds.txt</span> prints every line in <span class="cmdtag">creds.txt</span> containing "password". On a real box you'll grep through huge files for the one line that matters.</p>
      <div class="tip"><b>Try the lab</b><span>Type the commands yourself below. The checklist ticks off as you go — and <kbd>↑</kbd> recalls your last command.</span></div>`}
   ],
-  shell:{user:"recruit",host:"range",cwd:"/home/recruit",
-    fs:{"/":D({home:D({recruit:D({
-      "README.txt":F("Welcome to the Foothold range.\n\nThis is your practice home directory. Poke around:\n  - logs/       system logs to read\n  - creds.txt   a messy notes file (someone left secrets in it)\n  - .env        a hidden config file\n\nTip: real engagements reward the curious. Read everything."),
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({
+      "README.txt":F("Welcome to the Foothold lab.\n\nThis is your practice home directory. Poke around:\n  - logs/       system logs to read\n  - creds.txt   a messy notes file (someone left secrets in it)\n  - .env        a hidden config file\n\nTip: real targets reward the curious. Read everything."),
       "creds.txt":F("# scratch notes - clean this up later!!\napi_endpoint = https://acme-corp.test/api\nservice_user = svc-deploy\ndb_password = hunter2   # TODO: rotate, remove from here\nticket = JIRA-4821"),
       ".env":F("APP_ENV=staging\nADMIN_EMAIL=admin@acme-corp.test\nSECRET_KEY=dev-do-not-ship"),
-      logs:D({"auth.log":F("Dec 17 09:14:02 range sshd[1201]: Accepted password for recruit from 10.10.14.9\nDec 17 09:15:41 range sudo: recruit : command not allowed"),
+      logs:D({"auth.log":F("Dec 17 09:14:02 kali sshd[1201]: Accepted password for analyst from 10.10.14.9\nDec 17 09:15:41 kali sudo: analyst : command not allowed"),
               "access.log":F('10.10.14.9 - - [17/Dec/2026:09:14:02] "GET / HTTP/1.1" 200 1024\n10.10.14.9 - - [17/Dec/2026:09:14:08] "GET /admin HTTP/1.1" 301 0')})
     })})})},
     tools:{}},
@@ -344,9 +344,9 @@ const MISSIONS = [
       ok:(a)=>a.cmd==="cd"&&a.args[0]&&/logs/.test(a.args[0])}
   ],
   quiz:[
-    {q:"In the prompt recruit@range:~$, what does the ~ stand for?",
+    {q:"In the prompt analyst@kali:~$, what does the ~ stand for?",
      opts:["The root directory /","Your home directory","The last command you ran","A hidden file"],a:1,
-     e:"The tilde ~ is shorthand for the current user's home directory, e.g. /home/recruit."},
+     e:"The tilde ~ is shorthand for the current user's home directory, e.g. /home/analyst."},
     {q:"Which command reveals files whose names start with a dot (hidden files)?",
      opts:["ls -l","ls -a","cat -h","pwd -a"],a:1,
      e:"The -a flag means 'all' and includes dotfiles. ls -la adds the long detailed view too."},
@@ -370,7 +370,7 @@ const MISSIONS = [
   cards:[
     {i:"what",h:"Passive vs active recon",
      html:`<p><b>Passive recon</b> uses public data only — DNS, WHOIS, search engines, social media. You never send a packet to the target's own systems, so there's nothing to detect.</p>
-     <p><b>Active recon</b> (next mission) touches the target directly — port scans, banner grabs. Louder, richer, more likely to be logged.</p>
+     <p><b>Active recon</b> (the next module) touches the target directly — port scans, banner grabs. Louder, richer, more likely to be logged.</p>
      <div class="tip"><b>Pro move</b><span>Start passive. The more you learn for free, the fewer noisy probes you need later.</span></div>`},
     {i:"whois",h:"WHOIS — who owns the name",
      html:`<p><span class="cmdtag">whois acme-corp.test</span> queries domain registration: the registrar, creation and expiry dates, name servers, and sometimes contact emails. Those emails and org names feed the next phase and social-engineering awareness.</p>`},
@@ -381,7 +381,7 @@ const MISSIONS = [
     {i:"scope",h:"Scope is the law of the job",
      html:`<div class="tip"><b>Non-negotiable</b><span>Your contract defines exactly which domains and IPs are in scope. A subdomain you discover but that isn't listed is <b>out of scope</b> — hands off until the scope is updated in writing.</span></div>`}
   ],
-  shell:{user:"analyst",host:"recon",cwd:"/home/analyst",
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({"scope.txt":F("In scope: acme-corp.test and all subdomains\nOut of scope: everything else. No exploitation this phase.")})})})},
     tools:{
       whois:(argv)=>{const t=argv.find(x=>!x.startsWith("-"));if(!t)return[{t:"whois: no domain given. Try: whois acme-corp.test",c:"red"}];
@@ -449,7 +449,7 @@ const MISSIONS = [
      <ul><li><span class="cmdtag">-p 22,80</span> scan specific ports (<span class="cmdtag">-p-</span> = all 65535)</li><li><span class="cmdtag">-sV</span> probe each service for its <b>version</b></li><li><span class="cmdtag">-sC</span> run default enumeration scripts</li><li><span class="cmdtag">-A</span> aggressive: version + scripts + OS detection</li></ul>
      <div class="tip"><b>Why versions matter</b><span>"Apache 2.4.41" or "vsftpd 3.0.3" lets you search for known vulnerabilities for that exact build. Enumeration is just scanning that keeps asking "and what exactly is this?"</span></div>`}
   ],
-  shell:{user:"analyst",host:"recon",cwd:"/home/analyst",
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({})})})},
     tools:{
       nmap:(argv)=>{
@@ -516,7 +516,7 @@ const MISSIONS = [
      <ul><li><span class="cmdtag">dir</span> = directory-brute mode</li><li><span class="cmdtag">-u</span> = target URL</li><li><span class="cmdtag">-w</span> = wordlist of paths to try</li></ul>
      <div class="tip"><b>Mindset</b><span>This is enumeration again: methodically ask "does this exist?" thousands of times. Patience beats cleverness.</span></div>`}
   ],
-  shell:{user:"analyst",host:"recon",cwd:"/home/analyst",
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({usr:D({share:D({wordlists:D({"common.txt":F("admin\nbackup\nlogin\nimages\nindex.html\nuploads\ncss\njs")})})}),home:D({analyst:D({})})})},
     tools:{
       curl:(argv)=>{
@@ -576,7 +576,7 @@ const MISSIONS = [
   title:"Get your foothold",
   sub:"You found credentials in a careless backup. Now you learn how access really happens — weak passwords, reused secrets, and logging in like you belong.",
   tags:["credentials","hydra","ssh","auth"],
-  brief:{from:"// loot from mission 03 — /backup/creds.bak",
+  brief:{from:"// loot from module 03 — /backup/creds.bak",
     lines:[
       "The backup folder handed you a line: admin:S3cur3Acme!2026. In the real world, most breaches don't start with a flashy exploit — they start with a valid login. Stolen, reused, guessed, or left in a file exactly like this one.",
       "You'll confirm the credential works, understand how attackers test logins at scale (and why that's dangerous), then use SSH to open a shell on the box as the admin user."
@@ -592,9 +592,9 @@ const MISSIONS = [
      <p><span class="cmdtag">hydra -l admin -P wordlist.txt ssh://10.10.14.20</span></p>
      <ul><li><span class="cmdtag">-l</span> single username (<span class="cmdtag">-L</span> for a list)</li><li><span class="cmdtag">-P</span> a password wordlist (<span class="cmdtag">-p</span> for one password)</li><li>the <span class="cmdtag">ssh://</span> part names the service and target</li></ul>`},
     {i:"ssh",h:"SSH — your remote shell",
-     html:`<p>With a valid credential, <span class="cmdtag">ssh admin@10.10.14.20</span> opens an interactive shell on the target. You're now <i>on</i> the machine, as that user — a genuine foothold. From here, everything you learned in Mission 00 applies, on their box.</p>`}
+     html:`<p>With a valid credential, <span class="cmdtag">ssh admin@10.10.14.20</span> opens an interactive shell on the target. You're now <i>on</i> the machine, as that user — a genuine foothold. From here, everything you learned in Module 00 applies, on their box.</p>`}
   ],
-  shell:{user:"analyst",host:"recon",cwd:"/home/analyst",
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({"creds.bak":F("admin:S3cur3Acme!2026"),"rockyou.txt":F("123456\npassword\nadmin\nS3cur3Acme!2026\nletmein")})})})},
     tools:{
       hydra:(argv)=>{
@@ -617,7 +617,7 @@ const MISSIONS = [
           {t:"Welcome to Ubuntu 20.04.6 LTS (GNU/Linux 5.4.0 x86_64)",c:"white"},
           {t:" * Documentation:  https://help.ubuntu.com",c:"dim"},"Last login: Thu Dec 17 09:51:22 2026 from 10.10.14.9",
           {t:"You're in. The prompt below is now "+user+"@acme-web — you have a foothold.",c:"green"},
-          {t:"(Lab note: explore with id, ls, cat — then head to Mission 05.)",c:"cyan"}];
+          {t:"(Lab note: explore with id, ls, cat — then head to Module 05.)",c:"cyan"}];
       }
     }},
   tasks:[
@@ -712,6 +712,78 @@ const MISSIONS = [
      opts:["The moment you get root","When you've deleted the logs","When findings are documented, impact explained, and the system restored","When you share the flags online"],a:2,
      e:"The deliverable is the report: clear findings, business impact, remediation — plus cleaning up anything you changed. Deleting logs or leaking flags is unethical and often illegal."}
   ]
+},
+
+/* ---------------- 6: Metasploit ---------------- */
+{
+  id:"m6", num:"06", code:"METASPLOIT", est:"12 min",
+  title:"Let the framework do it",
+  sub:"Known-vulnerable software has known exploits. Metasploit packages them into one repeatable workflow: search, use, set the target, exploit.",
+  tags:["Metasploit","exploit","CVE","Kali"],
+  brief:{from:"// Acme legacy server — 10.10.14.30",
+    lines:[
+      "Acme kept an ancient file server running \"just in case.\" A version scan shows vsftpd 2.3.4 — an FTP daemon that, in 2011, shipped with a backdoor slipped into its source code. Connect with a username ending in ':)' and it opens a root shell on port 6200. It's catalogued as CVE-2011-2523.",
+      "You could trigger it by hand, but this is exactly what Metasploit is for: a framework that turns a known flaw into a repeatable search \u2192 use \u2192 set \u2192 exploit workflow. Pop the box and confirm you landed as root."
+    ]},
+  cards:[
+    {i:"what",h:"What Metasploit actually is",
+     html:`<p>Metasploit is a <b>framework</b> — a large, organized library of ready-made <b>exploits</b>, <b>payloads</b> (the code that runs once you're in), and <b>auxiliary</b> tools (scanners, fuzzers). It ships with Kali, and you drive it from a console called <span class="cmdtag">msfconsole</span>.</p>
+     <p class="muted">It doesn't discover unknown flaws for you — you still need recon and a version number. What it does is make <i>using</i> a known flaw fast and repeatable.</p>`},
+    {i:"flow",h:"The five-step rhythm",
+     html:`<p>Nearly every Metasploit session is the same loop:</p>
+     <ul><li><span class="cmdtag">search vsftpd</span> — find a module</li><li><span class="cmdtag">use exploit/unix/ftp/vsftpd_234_backdoor</span> — select it</li><li><span class="cmdtag">show options</span> — see what it needs</li><li><span class="cmdtag">set RHOSTS 10.10.14.30</span> — fill in the target</li><li><span class="cmdtag">exploit</span> — fire it</li></ul>`},
+    {i:"opts",h:"RHOSTS, RPORT, and payloads",
+     html:`<p><b>RHOSTS</b> is the remote (target) host; <b>RPORT</b> its port. For exploits that call back to you, you'd also set <b>LHOST</b> — your own machine. A payload might be a plain <b>command shell</b> or a <b>Meterpreter</b> session: a richer agent that can grab files, screenshots, and password hashes.</p>
+     <p class="muted">This backdoor hands you a shell that is already <b>root</b>, because the vulnerable service itself runs as root. No privilege escalation needed this time.</p>`},
+    {i:"real",h:"Only ever on authorized targets",
+     html:`<div class="tip"><b>Real tool, real law</b><span>Metasploit fires genuine exploits at real CVEs. Practice it on a machine built for it — <b>Metasploitable</b>, Hack The Box, or TryHackMe — never anything you don't own or aren't hired to test.</span></div>`}
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({"targets.txt":F("legacy FTP box: 10.10.14.30\nnmap -sV showed: vsftpd 2.3.4  (CVE-2011-2523 backdoor)")})}),root:D({"proof.txt":F("FOOTHOLD{metasploit_vsftpd_root}")})})},
+    tools:{
+      nmap:(argv)=>{
+        if(!argv.some(x=>/10\.10\.14\.30/.test(x)))return[{t:"This lab's target is 10.10.14.30. Try: nmap -sV 10.10.14.30",c:"dim"}];
+        return[{t:"Starting Nmap 7.94 ( https://nmap.org )",c:"dim"},"Nmap scan report for 10.10.14.30","Host is up (0.013s latency).","",
+          {t:"PORT   STATE SERVICE VERSION",c:"white"},
+          {t:"21/tcp open  ftp     vsftpd 2.3.4",c:"green"},
+          {t:"22/tcp open  ssh     OpenSSH 4.7p1 Debian 8ubuntu1",c:"green"},"",
+          {t:"Nmap done.",c:"dim"},{t:"Heads up: vsftpd 2.3.4 shipped with a known backdoor (CVE-2011-2523).",c:"cyan"}];
+      },
+      msfconsole:(argv,shell)=>{
+        shell._mode="msf";shell._msf={module:null,opts:{}};
+        return[
+          {t:"       =[ metasploit v6.4.9-dev                          ]",c:"dim"},
+          {t:"+ -- --=[ 2398 exploits - 1235 auxiliary - 422 post       ]",c:"dim"},
+          {t:"+ -- --=[ 1391 payloads - 46 encoders - 11 nops           ]",c:"dim"},"",
+          {t:"[*] Metasploit Framework console (simulated for this lab)",c:"cyan"},
+          {t:"Start with:  search vsftpd   then  use 0.   'help' lists commands, 'exit' leaves.",c:"dim"}];
+      }
+    }},
+  tasks:[
+    {id:"t6a",p:"Launch the Metasploit console.",ans:"msfconsole",hint:"Just type msfconsole.",
+      ok:(a)=>a.cmd==="msfconsole"},
+    {id:"t6b",p:"Search Metasploit for a vsftpd exploit.",ans:"search vsftpd",hint:"Inside the console: search vsftpd",
+      ok:(a)=>/^search\s+vsftpd/i.test(a.raw)},
+    {id:"t6c",p:"Select the vsftpd 2.3.4 backdoor module.",ans:"use exploit/unix/ftp/vsftpd_234_backdoor",hint:"use exploit/unix/ftp/vsftpd_234_backdoor  (or: use 0)",
+      ok:(a)=>/^use\s+(0\b|\S*vsftpd_234_backdoor)/i.test(a.raw)},
+    {id:"t6d",p:"Set the target host (RHOSTS) to 10.10.14.30.",ans:"set RHOSTS 10.10.14.30",hint:"set RHOSTS 10.10.14.30",
+      ok:(a)=>/^set\s+rhosts?\s+10\.10\.14\.30/i.test(a.raw)},
+    {id:"t6e",p:"Launch the exploit.",ans:"exploit",hint:"Type exploit (or run). Make sure the module and RHOSTS are set first.",
+      ok:(a,s)=>/^(exploit|run)\b/i.test(a.raw)&&!!s&&!!s._connected&&s._connected.user==="root"},
+    {id:"t6f",p:"Confirm you landed as root on the target.",ans:"whoami",hint:"Once the session opens: whoami (or id) — it should say root.",
+      ok:(a,s)=>(a.cmd==="whoami"||a.cmd==="id")&&!!s&&!!s._connected&&s._connected.user==="root"}
+  ],
+  quiz:[
+    {q:"What does Metasploit give you?",
+     opts:["A scanner that finds unknown vulnerabilities on its own","An organized framework of ready-made exploits, payloads, and tools","A drop-in replacement for nmap","A password manager"],a:1,
+     e:"Metasploit is a framework of modules — exploits, payloads, auxiliary tools. You still do recon to know what to use; it makes using a known flaw fast and repeatable."},
+    {q:"In the vsftpd module, what does RHOSTS specify?",
+     opts:["Your own attacking machine","The remote target host to attack","The payload type","A local listening port"],a:1,
+     e:"RHOSTS = remote host(s), i.e. the target. LHOST would be your own machine, used by payloads that connect back to you."},
+    {q:"Why did exploiting this FTP service hand you a root shell directly?",
+     opts:["Metasploit always returns root","The vulnerable service ran as root, so the shell it spawned inherited root","You guessed the root password","FTP always runs as root"],a:1,
+     e:"A spawned shell inherits the privileges of the exploited process. vsftpd ran as root here, so no separate privilege-escalation step was needed."}
+  ]
 }
 ];
 
@@ -764,7 +836,7 @@ function getNode(fs,path){
 
 function makeShell(spec){
   const shell={user:spec.user,host:spec.host,cwd:spec.cwd,fs:spec.fs,tools:spec.tools||{},
-    _connected:null,_root:false};
+    _connected:null,_root:false,_mode:"bash",_msf:null};
   shell.promptUser=()=>shell._root?"root":(shell._connected?shell._connected.user:shell.user);
   shell.promptHost=()=>shell._connected?shell._connected.host:shell.host;
   shell.promptSign=()=>shell._root?"#":"$";
@@ -778,6 +850,9 @@ function runCommand(shell,line){
   const cmd=argv[0];const args=argv.slice(1);
   const flags=args.filter(a=>a.startsWith("-")).join("");
   const info={cmd,args,flags,raw:line.trim()};
+
+  // the metasploit console takes over input while it is open
+  if(shell._mode==="msf")return handleMsf(shell,argv,info);
 
   // builtins
   if(cmd==="clear")return{lines:[],clear:true,info};
@@ -870,6 +945,66 @@ function runCommand(shell,line){
   return{lines:[{t:cmd+": command not found",c:"red"},{t:"(type 'help' to see what's available here)",c:"dim"}],info};
 }
 
+/* ---- metasploit console (simulated) ---- */
+function handleMsf(shell,argv,info){
+  const c=(info.cmd||"").toLowerCase();
+  const msf=shell._msf||(shell._msf={module:null,opts:{}});
+  const R=(lines)=>({lines:lines,info});
+  if(c==="")return R([]);
+  if(c==="clear")return{lines:[],clear:true,info};
+  if(c==="help"||c==="?")return R([{t:"search <term>   use <module>   show options   set <OPT> <value>   exploit (run)   back   exit",c:"white"}]);
+  if(c==="exit"||c==="quit"){shell._mode="bash";return R([{t:"[*] Leaving the Metasploit console.",c:"dim"}]);}
+  if(c==="back"){msf.module=null;return R([]);}
+  if(c==="search"){
+    if(/vsftpd/i.test(argv[1]||""))return R([
+      {t:"Matching Modules",c:"white"},{t:"================",c:"dim"},"",
+      {t:"   #  Name                                   Disclosure  Rank       Description",c:"dim"},
+      {t:"   -  ----                                   ----------  ----       -----------",c:"dim"},
+      {t:"   0  exploit/unix/ftp/vsftpd_234_backdoor   2011-07-03  excellent  VSFTPD v2.3.4 Backdoor Command Execution",c:"green"},"",
+      {t:"Load it with:  use 0   (or  use exploit/unix/ftp/vsftpd_234_backdoor)",c:"dim"}]);
+    return R([{t:"[-] No results for '"+(argv[1]||"")+"' in this lab. Try: search vsftpd",c:"red"}]);
+  }
+  if(c==="use"){
+    const mod=argv[1]||"";
+    if(mod==="0"||/vsftpd_234_backdoor/.test(mod)){msf.module="exploit/unix/ftp/vsftpd_234_backdoor";
+      return R([{t:"[*] Using configured payload cmd/unix/interact",c:"dim"}]);}
+    return R([{t:"[-] Failed to load module: "+(mod||"(none)"),c:"red"}]);
+  }
+  if(c==="show"){
+    if(/option/i.test(argv[1]||"")){
+      if(!msf.module)return R([{t:"[-] Select a module first:  use exploit/unix/ftp/vsftpd_234_backdoor",c:"red"}]);
+      return R(["Module options (exploit/unix/ftp/vsftpd_234_backdoor):","",
+        {t:"   Name    Current Setting  Required  Description",c:"dim"},
+        {t:"   ----    ---------------  --------  -----------",c:"dim"},
+        {t:"   RHOSTS  "+String(msf.opts.RHOSTS||"").padEnd(15)+"  yes       The target host",c:msf.opts.RHOSTS?"green":"white"},
+        {t:"   RPORT   21               yes       The target port",c:"white"},"",
+        {t:msf.opts.RHOSTS?"[*] Target set. Launch with: exploit":"[*] Set a target first:  set RHOSTS 10.10.14.30",c:"cyan"}]);
+    }
+    return R([{t:"Try: show options",c:"dim"}]);
+  }
+  if(c==="set"){
+    const k=(argv[1]||"").toUpperCase();const v=argv.slice(2).join(" ");
+    if(!k||!v)return R([{t:"Usage: set <OPTION> <value>   e.g. set RHOSTS 10.10.14.30",c:"red"}]);
+    msf.opts[k==="RHOST"?"RHOSTS":k]=v;
+    return R([k+" => "+v]);
+  }
+  if(c==="exploit"||c==="run"){
+    if(!msf.module)return R([{t:"[-] No module selected.  use exploit/unix/ftp/vsftpd_234_backdoor",c:"red"}]);
+    if(!msf.opts.RHOSTS)return R([{t:"[-] RHOSTS is not set.  set RHOSTS 10.10.14.30",c:"red"}]);
+    const tgt=msf.opts.RHOSTS;
+    shell._mode="bash";shell._root=true;shell._connected={user:"root",host:"acme-legacy"};
+    return R([
+      {t:"[*] "+tgt+":21 - Banner: 220 (vsFTPd 2.3.4)",c:"dim"},
+      {t:"[*] "+tgt+":21 - USER: 331 Please specify the password.",c:"dim"},
+      {t:"[+] "+tgt+":21 - Backdoor service has been spawned, handling...",c:"green"},
+      {t:"[+] "+tgt+":21 - UID: uid=0(root) gid=0(root)",c:"green"},
+      {t:"[*] Command shell session 1 opened (10.10.14.9 -> "+tgt+":6200)",c:"white"},"",
+      {t:"You dropped into a root shell on the target. The prompt is now root@acme-legacy.",c:"cyan"},
+      {t:"Confirm it:  whoami   id   cat /root/proof.txt",c:"cyan"}]);
+  }
+  return R([{t:"[-] Unknown command: "+c+"   (type help)",c:"red"}]);
+}
+
 /* ============================================================
    RENDER
    ============================================================ */
@@ -923,7 +1058,7 @@ function renderMission(){
   html+='<div class="ethics-strip"><b>⚑ Authorized lab only</b><span>Everything here is simulated in your browser. Use these skills only where you have written permission.</span></div>';
 
   // header
-  html+='<div class="eyebrow">Mission '+m.num+' · '+m.code+'</div>';
+  html+='<div class="eyebrow">Module '+m.num+' · '+m.code+'</div>';
   html+='<h1 class="mtitle">'+esc(m.title)+'</h1>';
   html+='<p class="msub">'+esc(m.sub)+'</p>';
   html+='<div class="meta-row"><span class="chip on">⏱ '+m.est+'</span>'+m.tags.map(t=>'<span class="chip">'+esc(t)+'</span>').join("")+'</div>';
@@ -939,7 +1074,7 @@ function renderMission(){
   // lab
   html+='<div class="sec"><div class="sec-head"><span class="k">C/</span><h3>Hands on the keyboard</h3><span class="note">lab</span></div>';
   html+='<div class="lab">';
-  html+='<div class="term-wrap"><div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span class="tt">attacker@kali — bash</span><span class="host" id="termhost"></span></div>';
+  html+='<div class="term-wrap"><div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span class="tt">analyst@kali — bash</span><span class="host" id="termhost"></span></div>';
   html+='<div class="term" id="term" tabindex="0"></div>';
   html+='<div class="term-input-row"><span class="ps" id="termps"></span><input class="term-input" id="terminput" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="type a command, then Enter…" /></div></div>';
   // tasks
@@ -966,13 +1101,13 @@ function renderMission(){
   html+='</div>';
 
   // completion + next
-  html+='<div class="complete-banner" id="cbanner"><h4>✓ Mission '+m.num+' complete</h4><p id="cbtext"></p></div>';
+  html+='<div class="complete-banner" id="cbanner"><h4>✓ Module '+m.num+' complete</h4><p id="cbtext"></p></div>';
   const idx=missionIndex(m.id);
   html+='<div class="actions">';
   if(idx<MISSIONS.length-1){
-    html+='<button class="btn ghost" id="nextbtn"'+(missionDone?"":" disabled")+'>Next mission: '+esc(MISSIONS[idx+1].title)+' →</button>';
+    html+='<button class="btn ghost" id="nextbtn"'+(missionDone?"":" disabled")+'>Next up: '+esc(MISSIONS[idx+1].title)+' →</button>';
   }else if(missionDone){
-    html+='<span class="result-note">You\'ve completed the range. Now take it to a legal practice lab — Hack The Box, TryHackMe, PortSwigger Web Security Academy, OverTheWire.</span>';
+    html+='<span class="result-note">You\'ve finished the course. Now take it to a real practice lab — Hack The Box, TryHackMe, PortSwigger Web Security Academy, OverTheWire.</span>';
   }
   html+='</div>';
 
@@ -993,16 +1128,21 @@ function wireLab(m){
   cmdHistory=[];histIdx=-1;
 
   function psHTML(){
+    if(activeShell._mode==="msf"){
+      const mod=activeShell._msf&&activeShell._msf.module;
+      if(mod)return '<span style="color:var(--term-red)">msf6</span> <span class="h">exploit(</span><span class="p">'+esc(mod.replace("exploit/",""))+'</span><span class="h">)</span> <span class="s">&gt;</span>';
+      return '<span style="color:var(--term-red)">msf6</span> <span class="s">&gt;</span>';
+    }
     return '<span class="u">'+activeShell.promptUser()+'</span><span class="s">@</span><span class="h">'+activeShell.promptHost()+'</span><span class="s">:</span><span class="p">'+activeShell.shortCwd()+'</span><span class="s">'+activeShell.promptSign()+'</span>';
   }
   function refreshPS(){document.getElementById("termps").innerHTML=psHTML()+"&nbsp;";
-    document.getElementById("termhost").textContent=activeShell.promptUser()+"@"+activeShell.promptHost();}
+    document.getElementById("termhost").textContent=activeShell._mode==="msf"?"msf6 console":(activeShell.promptUser()+"@"+activeShell.promptHost());}
   function echoLine(l){const d=document.createElement("div");d.innerHTML=l;termEl.appendChild(d);}
   function scroll(){termEl.scrollTop=termEl.scrollHeight;}
 
   // banner
   termEl.innerHTML="";
-  echoLine(lineHTML({t:"Foothold range — mission "+m.num+" ("+m.code+")",c:"cyan"}));
+  echoLine(lineHTML({t:"Foothold lab · "+m.code+" ("+m.num+")",c:"cyan"}));
   echoLine(lineHTML({t:"Simulated shell. Type the objectives on the right. 'help' lists commands.",c:"dim"}));
   echoLine(lineHTML({t:" ",c:""}));
   refreshPS();
@@ -1033,7 +1173,7 @@ function checkTasks(m,info){
   let changed=false;
   m.tasks.forEach(t=>{
     if(!doneTasks.includes(t.id)){
-      let pass=false;try{pass=t.ok(info);}catch(e){pass=false;}
+      let pass=false;try{pass=t.ok(info,activeShell);}catch(e){pass=false;}
       if(pass){doneTasks.push(t.id);changed=true;awardXP(10);
         const el=main.querySelector('.task[data-task="'+t.id+'"]');
         if(el){el.classList.add("done");el.querySelector(".box").textContent="✓";
@@ -1120,8 +1260,8 @@ function updateCompleteBanner(m){
     const idx=missionIndex(m.id);
     banner.classList.add("show");
     document.getElementById("cbtext").textContent=idx<MISSIONS.length-1
-      ? "Objectives cleared and knowledge check passed. The next mission is unlocked in the rail."
-      : "You've worked a full engagement end to end — recon to root to report. Take it to a legal range next.";
+      ? "Objectives cleared and knowledge check passed. The next module is unlocked in the rail."
+      : "You've worked a full assessment end to end — recon to root to Metasploit. Take it to a real practice lab next.";
     if(nextbtn)nextbtn.disabled=false;
   }else{
     banner.classList.remove("show");
@@ -1163,7 +1303,7 @@ document.getElementById("resetbtn").onclick=()=>{
 /* ---- markdown export: hand over mission progress ---- */
 addEventListener("claude:export",e=>{
   const rows=MISSIONS.map(m=>({
-    "Mission":m.num+" "+m.title,"Topic":m.code,"Status":STATE.done.includes(m.id)?"complete":(STATE.current===m.id?"in progress":"locked/pending")
+    "Module":m.num+" "+m.title,"Topic":m.code,"Status":STATE.done.includes(m.id)?"complete":(STATE.current===m.id?"in progress":"locked/pending")
   }));
   e.detail.setRows("#mlist",rows);
 });

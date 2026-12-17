@@ -6,9 +6,9 @@ An interactive, browser-based game that teaches **ethical penetration testing** 
 
 ## What it is
 
-Six bite-sized missions (7–13 min each) follow the real penetration-testing methodology. Each mission has the same rhythm: **scenario → learn the concepts → hands-on terminal lab → knowledge check.**
+Seven bite-sized modules (7–13 min each) follow the real penetration-testing methodology. Each module has the same rhythm: **scenario → learn the concepts → hands-on terminal lab → knowledge check.**
 
-| # | Mission | Skills |
+| # | Module | Skills |
 |---|---------|--------|
 | 00 | Terminal | `pwd`, `ls -la`, `cat`, `grep`, `cd` — navigating a Linux shell |
 | 01 | Recon | `whois`, `dig`, `host` — passive recon, DNS records, scope & ethics |
@@ -16,8 +16,9 @@ Six bite-sized missions (7–13 min each) follow the real penetration-testing me
 | 03 | Web | `curl`, `robots.txt`, `gobuster` — HTTP, directory brute-forcing |
 | 04 | Access | `hydra`, `ssh` — credentials, spraying vs brute force |
 | 05 | Root | `sudo -l`, SUID, GTFOBins — privilege escalation and reporting |
+| 06 | Metasploit | `msfconsole` — `search` / `use` / `set` / `exploit` against the vsftpd 2.3.4 backdoor (CVE-2011-2523) |
 
-The missions chain into one continuous authorized engagement: recon finds the host, scanning finds the web server, the web mission leaks a credential, that credential gets a shell, and the shell is escalated to root — then you write the report.
+Modules 01–05 chain into one continuous authorized assessment: recon finds the host, scanning finds the web server, the web module leaks a credential, that credential gets a shell, and the shell is escalated to root — then you write the report. Module 06 is a self-contained exploitation lab driving a simulated Metasploit console on a legacy box.
 
 ## Design notes
 
