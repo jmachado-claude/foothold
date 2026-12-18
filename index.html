@@ -153,6 +153,9 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .term .prompt-line{color:var(--term-white)}
 .term .u{color:var(--term-green)}.term .at{color:var(--term-dim)}.term .h{color:var(--term-cyan)}.term .path{color:var(--term-white)}.term .sign{color:var(--term-dim)}
 .term .cmd{color:var(--term-fg)}
+.term{cursor:text;-webkit-user-select:text;user-select:text}
+.term ::selection,.term::selection{background:rgba(86,182,255,.35)}
+.term-input::selection{background:rgba(86,182,255,.35)}
 .term-input-row{display:flex;align-items:center;gap:8px;background:var(--term-bg);border-top:1px solid var(--term-line);padding:9px 14px;font-family:var(--mono);font-size:.84rem}
 .term-input-row .ps{color:var(--term-green);white-space:nowrap}
 .term-input-row .ps .h{color:var(--term-cyan)}.term-input-row .ps .p{color:var(--term-white)}.term-input-row .ps .s{color:var(--term-dim)}
@@ -1213,8 +1216,32 @@ function wireLab(m){
       }
     }
   });
-  termEl.addEventListener("click",()=>input.focus());
+  const termWrap=termEl.closest(".term-wrap");
+  const selText=()=>(window.getSelection?window.getSelection().toString():"");
+  function doPaste(){
+    if(!navigator.clipboard||!navigator.clipboard.readText)return;
+    navigator.clipboard.readText().then(txt=>{
+      if(txt==null)return;
+      const clean=txt.replace(/\r/g,"").split("\n")[0]; // single command line
+      const s=input.selectionStart??input.value.length, e=input.selectionEnd??input.value.length;
+      input.value=input.value.slice(0,s)+clean+input.value.slice(e);
+      const p=s+clean.length; input.focus(); try{input.setSelectionRange(p,p);}catch(_){}
+    }).catch(()=>{});
+  }
+  function doCopy(){
+    const sel=selText();
+    if(sel&&navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(sel).catch(()=>{});
+  }
+  // click focuses the command line — but not while the user is selecting output text
+  termEl.addEventListener("click",()=>{if(!selText())input.focus();});
   main.querySelector(".term-input-row").addEventListener("click",()=>input.focus());
+  // right-click pastes into the command line (terminal convention)
+  termWrap.addEventListener("contextmenu",e=>{e.preventDefault();doPaste();});
+  // ctrl/cmd+shift+C copies the selection, ctrl/cmd+shift+V pastes
+  termWrap.addEventListener("keydown",e=>{
+    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==="c"||e.key==="C")){e.preventDefault();doCopy();}
+    else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==="v"||e.key==="V")){e.preventDefault();doPaste();}
+  });
 }
 
 function checkTasks(m,info){
