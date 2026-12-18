@@ -1,34 +1,42 @@
 # Foothold
 
-An interactive, browser-based game that teaches **ethical penetration testing** and Linux terminal basics through a simulated shell. No install, no backend — a single self-contained `index.html` that runs entirely in your browser.
+An interactive, browser-based game that teaches **ethical penetration testing**, Linux terminal fluency, networking, and the exploit workflow through a simulated shell. No install, no backend — a single self-contained `index.html` that runs entirely in your browser.
 
-> ⚠️ **Authorized use only.** Everything in Foothold is simulated. The skills it teaches must only ever be used on systems you own or have **written permission** to test. Unauthorized access to computers is a crime in most countries.
+> ⚠️ **Authorized use only.** Everything in Foothold is simulated against fake lab targets. The skills it teaches must only ever be used on systems you own or have **written permission** to test. Unauthorized access to computers is a crime in most countries.
 
 ## What it is
 
-Seven bite-sized modules (7–13 min each) follow the real penetration-testing methodology. Each module has the same rhythm: **scenario → learn the concepts → hands-on terminal lab → knowledge check.**
+Twelve bite-sized teaching **modules** grouped into four **tracks**, each track ending in a no-hints **capstone** — a CTF-style puzzle where you explore a simulated box, work out the chain yourself, and capture a flag.
 
-| # | Module | Skills |
-|---|---------|--------|
-| 00 | Terminal | `pwd`, `ls -la`, `cat`, `grep`, `cd` — navigating a Linux shell |
-| 01 | Recon | `whois`, `dig`, `host` — passive recon, DNS records, scope & ethics |
-| 02 | Scanning | `nmap` with `-sV` / `-p` — ports, service/version detection |
-| 03 | Web | `curl`, `robots.txt`, `gobuster` — HTTP, directory brute-forcing |
-| 04 | Access | `hydra`, `ssh` — credentials, spraying vs brute force |
-| 05 | Root | `sudo -l`, SUID, GTFOBins — privilege escalation and reporting |
-| 06 | Metasploit | `msfconsole` — `search` / `use` / `set` / `exploit` against the vsftpd 2.3.4 backdoor (CVE-2011-2523) |
+Teaching modules keep the same rhythm: **scenario → learn the concepts → hands-on terminal lab → knowledge check.** Objectives tick off only when you actually run the right command. Capstones give you a goal and a flag box, nothing more — hints are optional and cost XP, so solving unaided scores highest (*teach soft, test hard*).
 
-Modules 01–05 chain into one continuous authorized assessment: recon finds the host, scanning finds the web server, the web module leaks a credential, that credential gets a shell, and the shell is escalated to root — then you write the report. Module 06 is a self-contained exploitation lab driving a simulated Metasploit console on a legacy box.
+### Tracks
+
+**1 · Linux Ground** — shell navigation; permissions & SUID (`chmod`, `find -perm`); pipes, redirection and text tools (`grep`, `cut`, `sort`, `uniq`, `wc`, `head`/`tail`). → Capstone **Locked Out**.
+
+**2 · Networks & Services** — ports, TCP/UDP, the handshake, banner grabbing (`nc`); passive recon (`whois`, `dig`, `host`); scanning (`nmap -sV`/`-p`). → Capstone **Open Ports**.
+
+**3 · Breaking In** — web enumeration (`curl`, `robots.txt`, `gobuster`); credentials & access (`hydra`, `ssh`); Metasploit (`msfconsole` against the vsftpd 2.3.4 backdoor, CVE-2011-2523). → Capstone **Foothold** (full recon → creds → shell).
+
+**4 · After Access** — privilege escalation (`sudo -l`, SUID, GTFOBins); hashes & cracking (`/etc/shadow`, `john`, `hashcat`); methodology, reporting and the defensive fixes for every attack. → Capstone **Root of It** (escalate to root).
+
+## Gamification
+
+- **XP & ranks** — Trainee → Script Kiddie → Apprentice → Operator → Pentester → Breaker → Red Teamer.
+- **Badges** — one per completed track, plus Flagbearer, No-Hints (🥷), and Completionist.
+- **Flag vault** — captured capstone flags, in the trophy case (🏆 in the top bar).
+- Objectives award full XP unaided; revealing the exact answer costs half. Capstone hints cost XP each.
 
 ## Design notes
 
-- **Accurate**: real tool syntax and realistic output. The terminal genuinely parses what you type (flags, paths, quotes) and returns real shell-style errors.
-- **Modern pedagogy**: active recall, scaffolding, immediate feedback, XP and progress tracking, per-task hints, progressive unlocking.
-- Progress and theme preference are saved in the browser (`localStorage`). Light/dark theme toggle included.
+- **Accurate**: real tool syntax and realistic output. The terminal genuinely parses what you type (flags, paths, quotes, **pipes and redirection**) and returns real shell-style errors.
+- **Terminal UX**: Tab completion, command history (↑/↓), drag-select, right-click paste, Ctrl/Cmd+Shift+C/V.
+- **Modern pedagogy**: active recall, scaffolding, immediate feedback, progressive unlocking, no-hint scoring.
+- Progress and theme preference are saved in the browser (`localStorage`). Light/dark toggle included.
 
 ## Run it
 
-Just open `index.html` in any modern browser, or visit the GitHub Pages site.
+Just open `index.html` in any modern browser, or visit the GitHub Pages site. (Clipboard paste needs an `https` context — the Pages site works; opening the raw file over `file://` may block it.)
 
 ## Keep learning on legal ranges
 

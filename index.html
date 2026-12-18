@@ -4,15 +4,16 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Foothold</title>
-<meta name="claude:search" content="Foothold is an interactive browser game that teaches ethical penetration testing and Linux terminal basics through a simulated shell. Players work an authorized assessment across seven short modules — Linux basics, recon, nmap scanning, web enumeration, gaining access, privilege escalation, and exploiting a service with Metasploit — typing real commands into a working terminal and passing short knowledge checks. It plays like a hands-on CTF tutorial on a simulated Kali box with an amber-phosphor console." />
+<meta name="claude:search" content="Foothold is an interactive browser game that teaches ethical penetration testing, Linux terminal fluency, networking, and the Metasploitable-style exploit workflow through a simulated shell. It is organized into four tracks — Linux Ground, Networks and Services, Breaking In, and After Access — each a run of short hands-on modules followed by a no-hints capstone CTF puzzle where you explore a simulated box and capture a flag. Players type real commands (ls, chmod, pipes, nmap, curl, hydra, ssh, sudo, msfconsole, john) into a working terminal, earn XP and ranks, collect badges and flags, and learn the defensive lesson behind every attack. All targets are simulated in the browser." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 /* Foothold — pentest training range.
    Palette: deep blue-black ops console + amber phosphor accent + teal signal.
-   Terminal panel is always dark (a console); page chrome follows the viewer's theme.
-   Layout: fixed left mission rail + scrollable mission flow (brief → learn → lab → check). */
+   Terminal panel is always dark; page chrome follows the viewer's theme.
+   Units are either teaching MODULES (brief -> learn -> lab -> check) or
+   no-hints CAPSTONE puzzles (brief -> objective -> lab -> flag). */
 :root{
   --bg:#f4f1e9; --surface:#fffdf7; --surface-2:#f1ece0; --ink:#1b2130; --muted:#5b6476;
   --line:#e4ddce; --accent:#b8681a; --accent-soft:#f3e3cf; --signal:#0d7e79;
@@ -20,7 +21,6 @@
   --shadow:0 1px 2px rgba(27,33,48,.06),0 6px 24px rgba(27,33,48,.07);
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
-  /* terminal console — fixed dark, independent of theme */
   --term-bg:#0a0d16; --term-panel:#0f1320; --term-fg:#f3b45e; --term-dim:#a87c38;
   --term-cyan:#64d4cb; --term-green:#78d191; --term-red:#ff7a6b; --term-white:#d9dced; --term-line:#20283d;
 }
@@ -42,10 +42,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{
-  background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;
-  font-size:16px;-webkit-font-smoothing:antialiased;
-}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;font-size:16px;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{margin:0;text-wrap:balance;line-height:1.2}
 p{margin:0}
 a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
@@ -55,11 +52,8 @@ code,kbd{font-family:var(--mono);font-size:.92em}
 kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.82em}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 
-/* ---------- top bar ---------- */
-.topbar{
-  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:16px;
-  padding:12px clamp(16px,4vw,32px);background:var(--surface);border-bottom:1px solid var(--line);
-}
+/* top bar */
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;padding:12px clamp(16px,4vw,32px);background:var(--surface);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:700;font-size:1.15rem;letter-spacing:-.02em}
 .brand .dot{color:var(--accent)}
 .brand .cur{display:inline-block;width:9px;height:1.05em;background:var(--accent);translate:0 2px;animation:blink 1.1s step-end infinite}
@@ -67,46 +61,48 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .topbar .spacer{flex:1}
 .stat{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.82rem;color:var(--muted)}
 .stat b{color:var(--ink);font-weight:600}
-.xp-ring{--p:0;width:34px;height:34px;border-radius:50%;
-  background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);
-  display:grid;place-items:center;flex:none}
-.xp-ring span{width:26px;height:26px;border-radius:50%;background:var(--surface);display:grid;place-items:center;
-  font-family:var(--mono);font-size:.62rem;font-weight:700;color:var(--ink)}
-.icon-btn{background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
-  width:34px;height:34px;display:grid;place-items:center;font-size:.95rem;flex:none}
+.rankpill{font-family:var(--mono);font-size:.74rem;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid var(--line);border-radius:999px;padding:3px 11px;white-space:nowrap}
+.xp-ring{--p:0;width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.xp-ring span{width:26px;height:26px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--mono);font-size:.62rem;font-weight:700;color:var(--ink)}
+.icon-btn{background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;width:34px;height:34px;display:grid;place-items:center;font-size:.95rem;flex:none}
 .icon-btn:hover{border-color:var(--accent)}
 
-/* ---------- shell layout ---------- */
-.shell{display:grid;grid-template-columns:270px 1fr;gap:0;max-width:1320px;margin:0 auto;min-height:calc(100vh - 59px)}
+/* shell layout */
+.shell{display:grid;grid-template-columns:280px 1fr;gap:0;max-width:1340px;margin:0 auto;min-height:calc(100vh - 59px)}
 .rail{border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:59px;align-self:start;max-height:calc(100vh - 59px);overflow:auto}
-.rail h2{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:4px 6px 12px}
-.mlist{display:flex;flex-direction:column;gap:6px;list-style:none;padding:0;margin:0}
-.mitem{display:flex;gap:11px;align-items:flex-start;padding:10px 11px;border-radius:10px;border:1px solid transparent;
-  background:transparent;width:100%;text-align:left;color:var(--ink);transition:background .12s}
+.rail h2{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:4px 6px 10px}
+.track-head{display:flex;align-items:center;gap:8px;margin:16px 6px 7px;font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--signal);font-weight:600}
+.track-head:first-of-type{margin-top:4px}
+.track-head .tn{margin-left:auto;color:var(--muted);letter-spacing:0}
+.mlist{display:flex;flex-direction:column;gap:5px;list-style:none;padding:0;margin:0}
+.mitem{display:flex;gap:11px;align-items:flex-start;padding:9px 11px;border-radius:10px;border:1px solid transparent;background:transparent;width:100%;text-align:left;color:var(--ink);transition:background .12s}
 .mitem:hover:not(:disabled){background:var(--surface)}
 .mitem:disabled{opacity:.45;cursor:not-allowed}
 .mitem.active{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
-.mitem .num{font-family:var(--mono);font-weight:700;font-size:.82rem;width:24px;height:24px;flex:none;border-radius:7px;
-  display:grid;place-items:center;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.mitem .num{font-family:var(--mono);font-weight:700;font-size:.8rem;width:24px;height:24px;flex:none;border-radius:7px;display:grid;place-items:center;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .mitem.active .num{background:var(--accent);color:#fff;border-color:var(--accent)}
 .mitem.done .num{background:var(--good);color:#fff;border-color:var(--good)}
+.mitem.capstone .num{background:var(--surface-2);color:var(--accent);border-color:var(--accent)}
+.mitem.capstone.active .num{background:var(--accent);color:#fff}
+.mitem.capstone.done .num{background:var(--good);color:#fff;border-color:var(--good)}
 .mitem .mt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mitem .mt b{font-size:.9rem;font-weight:600}
-.mitem .mt small{font-size:.72rem;color:var(--muted)}
+.mitem .mt b{font-size:.89rem;font-weight:600}
+.mitem.capstone .mt b{color:var(--accent)}
+.mitem.capstone.done .mt b{color:var(--ink)}
+.mitem .mt small{font-size:.71rem;color:var(--muted)}
 .rail-foot{margin:18px 6px 4px;padding-top:14px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted);line-height:1.5}
 
-/* ---------- main flow ---------- */
-.main{padding:clamp(20px,4vw,40px) clamp(16px,4vw,44px);min-width:0;max-width:860px}
-.ethics-strip{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border:1px solid var(--line);
-  color:var(--ink);border-radius:10px;padding:9px 14px;font-size:.8rem;margin-bottom:22px}
+/* main flow */
+.main{padding:clamp(20px,4vw,40px) clamp(16px,4vw,44px);min-width:0;max-width:880px}
+.ethics-strip{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 14px;font-size:.8rem;margin-bottom:22px}
 .ethics-strip b{color:var(--accent)}
-
 .eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--signal);font-weight:600;margin-bottom:10px}
 .mtitle{font-size:clamp(1.6rem,4vw,2.3rem);font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
 .msub{color:var(--muted);font-size:1.02rem;max-width:62ch}
 .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chip{font-family:var(--mono);font-size:.72rem;padding:4px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .chip.on{color:var(--signal);border-color:var(--signal)}
+.chip.xp{color:var(--accent);border-color:var(--accent)}
 
 .sec{margin-top:40px}
 .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -114,29 +110,25 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .sec-head h3{font-size:1.25rem;font-weight:700}
 .sec-head .note{margin-left:auto;font-size:.76rem;color:var(--muted);font-family:var(--mono)}
 
-/* scenario brief */
-.brief{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:12px;
-  padding:18px 20px;box-shadow:var(--shadow);font-size:.98rem}
+.brief{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow);font-size:.98rem}
 .brief p+p{margin-top:10px}
 .brief .from{font-family:var(--mono);font-size:.76rem;color:var(--muted);margin-bottom:10px}
 
-/* learn cards */
 .cards{display:grid;gap:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow)}
 .card h4{font-size:1.02rem;margin-bottom:7px;display:flex;align-items:center;gap:9px}
-.card h4 .ci{font-family:var(--mono);font-size:.74rem;color:var(--accent);background:var(--accent-soft);border-radius:6px;
-  padding:2px 7px;flex:none}
+.card h4 .ci{font-family:var(--mono);font-size:.74rem;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 7px;flex:none}
 .card p{color:var(--ink);font-size:.95rem}
 .card p+p{margin-top:8px}
 .card .muted{color:var(--muted)}
 .card ul{margin:9px 0 0;padding-left:0;list-style:none;display:grid;gap:6px}
 .card ul li{display:flex;gap:9px;font-size:.92rem;align-items:baseline}
-.card ul li::before{content:"▹";color:var(--signal);font-size:.8rem;flex:none}
+.card ul li::before{content:"\25B9";color:var(--signal);font-size:.8rem;flex:none}
 .cmdtag{font-family:var(--mono);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink);white-space:nowrap}
 .tip{margin-top:12px;background:var(--accent-soft);border-radius:9px;padding:10px 13px;font-size:.86rem;display:flex;gap:9px}
 .tip b{color:var(--accent)}
 
-/* lab: terminal + tasks */
+/* lab */
 .lab{display:grid;grid-template-columns:1fr;gap:16px}
 .term-wrap{border-radius:12px;overflow:hidden;border:1px solid var(--term-line);box-shadow:var(--shadow);background:var(--term-bg)}
 .term-bar{display:flex;align-items:center;gap:8px;background:var(--term-panel);padding:9px 13px;border-bottom:1px solid var(--term-line)}
@@ -145,15 +137,14 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .term-bar .lights i:nth-child(1){background:#ff5f56}.term-bar .lights i:nth-child(2){background:#ffbd2e}.term-bar .lights i:nth-child(3){background:#27c93f}
 .term-bar .tt{font-family:var(--mono);font-size:.74rem;color:var(--term-dim);margin-left:4px}
 .term-bar .host{margin-left:auto;font-family:var(--mono);font-size:.72rem;color:var(--term-cyan)}
-.term{font-family:var(--mono);font-size:.84rem;line-height:1.5;color:var(--term-fg);background:var(--term-bg);
-  padding:14px;height:340px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.term{font-family:var(--mono);font-size:.84rem;line-height:1.5;color:var(--term-fg);background:var(--term-bg);padding:14px;height:340px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;cursor:text;-webkit-user-select:text;user-select:text}
+.term.big{height:430px}
 .term .l{display:block}
 .term .c-cyan{color:var(--term-cyan)}.term .c-green{color:var(--term-green)}.term .c-red{color:var(--term-red)}
 .term .c-white{color:var(--term-white)}.term .c-dim{color:var(--term-dim)}
 .term .prompt-line{color:var(--term-white)}
 .term .u{color:var(--term-green)}.term .at{color:var(--term-dim)}.term .h{color:var(--term-cyan)}.term .path{color:var(--term-white)}.term .sign{color:var(--term-dim)}
 .term .cmd{color:var(--term-fg)}
-.term{cursor:text;-webkit-user-select:text;user-select:text}
 .term ::selection,.term::selection{background:rgba(86,182,255,.35)}
 .term-input::selection{background:rgba(86,182,255,.35)}
 .term-input-row{display:flex;align-items:center;gap:8px;background:var(--term-bg);border-top:1px solid var(--term-line);padding:9px 14px;font-family:var(--mono);font-size:.84rem}
@@ -162,21 +153,24 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .term-input{flex:1;background:transparent;border:none;color:var(--term-fg);font-family:var(--mono);font-size:.84rem;outline:none;caret-color:var(--term-fg)}
 .term-input::placeholder{color:var(--term-dim);opacity:.6}
 
+/* tasks */
 .tasks{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
-.tasks h4{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.tasks h4{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:8px}
 .tasks h4 .ct{margin-left:auto;font-family:var(--mono);color:var(--ink);text-transform:none;letter-spacing:0}
+.tasks .subnote{font-size:.76rem;color:var(--muted);margin-bottom:10px}
 .task{display:flex;gap:11px;padding:9px 0;border-top:1px solid var(--line);align-items:flex-start}
 .task:first-of-type{border-top:none}
-.task .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;
-  font-size:.72rem;color:#fff;margin-top:1px;transition:all .15s}
+.task .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:.72rem;color:#fff;margin-top:1px;transition:all .15s}
 .task.done .box{background:var(--good);border-color:var(--good)}
-.task .tb{min-width:0}
+.task .tb{min-width:0;flex:1}
 .task .tb p{font-size:.92rem}
 .task .tb .ans{font-family:var(--mono);font-size:.8rem;color:var(--signal);margin-top:3px;display:none}
+.task .tb .assist-note{font-size:.72rem;color:var(--warn);margin-left:7px;display:none}
 .task.done .tb p{color:var(--muted)}
-.task .hintbtn{margin-left:auto;background:none;border:none;color:var(--muted);font-size:.76rem;text-decoration:underline;flex:none;padding:0}
-.task .hintbtn:hover{color:var(--accent)}
 .task .hint{display:none;margin-top:6px;font-size:.84rem;color:var(--muted);background:var(--surface-2);border-radius:8px;padding:8px 11px}
+.taskbtns{display:flex;flex-direction:column;gap:4px;flex:none;align-items:flex-end}
+.taskbtns button{background:none;border:none;color:var(--muted);font-size:.74rem;text-decoration:underline;padding:0}
+.taskbtns button:hover{color:var(--accent)}
 
 /* quiz */
 .quiz{display:grid;gap:16px}
@@ -184,8 +178,7 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .q .qn{font-family:var(--mono);font-size:.74rem;color:var(--accent);margin-bottom:6px}
 .q .qt{font-weight:600;font-size:1rem;margin-bottom:12px}
 .opts{display:grid;gap:8px}
-.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);
-  font-size:.92rem;transition:border-color .12s,background .12s;text-align:left;color:var(--ink);width:100%}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);font-size:.92rem;transition:border-color .12s,background .12s;text-align:left;color:var(--ink);width:100%}
 .opt:hover:not(.locked){border-color:var(--accent)}
 .opt .mk{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);flex:none;margin-top:1px;display:grid;place-items:center;font-size:.7rem;color:#fff}
 .opt.sel .mk{border-color:var(--accent);background:var(--accent)}
@@ -198,39 +191,80 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 .expl b{color:var(--signal)}
 
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
-.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:9px;padding:11px 20px;font-weight:600;font-size:.92rem;
-  display:inline-flex;align-items:center;gap:8px}
+.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:9px;padding:11px 20px;font-weight:600;font-size:.92rem;display:inline-flex;align-items:center;gap:8px}
 .btn:hover{filter:brightness(1.07)}
 .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.ghost:hover{border-color:var(--accent);filter:none}
 .result-note{font-size:.9rem;color:var(--muted);font-family:var(--mono)}
 
-/* completion banner */
+/* capstone */
+.cap-objective{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow)}
+.cap-objective .goal{font-size:1.05rem;font-weight:600;margin-bottom:6px}
+.cap-objective .rules{font-size:.86rem;color:var(--muted)}
+.flagbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow)}
+.flag-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.flag-input{flex:1;min-width:220px;font-family:var(--mono);font-size:.95rem;padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink)}
+.flag-input:disabled{opacity:.7}
+.flagstatus{font-family:var(--mono);font-size:.85rem;margin-top:10px;min-height:1.2em}
+.flagstatus.ok{color:var(--good)}
+.flagstatus.bad{color:var(--crit)}
+.hints-wrap{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+.hints-wrap summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--accent)}
+.hintrow{margin-top:12px}
+.hintrow .pen{font-family:var(--mono);font-size:.72rem;opacity:.8;margin-left:4px}
+.hinttext{margin-top:8px;font-size:.88rem;color:var(--ink);background:var(--surface-2);border-radius:8px;padding:10px 13px}
+.cap-debrief{display:none;background:var(--good-soft);border:1px solid var(--good);border-radius:12px;padding:16px 20px;margin-top:18px}
+.cap-debrief.show{display:block}
+.cap-debrief h4{color:var(--good);font-size:1.05rem;margin-bottom:8px}
+.cap-debrief p{font-size:.9rem}
+.cap-debrief p+p{margin-top:7px}
+
+/* completion banner (modules) */
 .complete-banner{display:none;background:var(--good-soft);border:1px solid var(--good);border-radius:12px;padding:16px 20px;margin-top:18px}
 .complete-banner.show{display:block}
 .complete-banner h4{color:var(--good);font-size:1.05rem;margin-bottom:5px}
 .complete-banner p{font-size:.9rem;color:var(--ink)}
 
-/* ---------- gate overlay ---------- */
-.gate{position:fixed;inset:0;z-index:100;background:rgba(9,13,22,.82);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
-.gate.hide{display:none}
+/* gate + trophy overlays */
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(9,13,22,.82);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
+.overlay.hide{display:none}
 .gate-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;max-width:520px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .gate-box .glabel{font-family:var(--mono);color:var(--signal);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
 .gate-box h2{font-size:1.5rem;margin-bottom:12px;letter-spacing:-.02em}
 .gate-box p{color:var(--muted);font-size:.94rem;margin-bottom:14px}
 .roe{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:18px}
 .roe li{font-size:.88rem;margin:7px 0;display:flex;gap:9px}
-.roe li::before{content:"✓";color:var(--good);font-weight:700;flex:none}
+.roe li::before{content:"\2713";color:var(--good);font-weight:700;flex:none}
 .roe ul{list-style:none;padding:0;margin:0}
 .ackrow{display:flex;gap:11px;align-items:flex-start;margin-bottom:20px;font-size:.9rem}
 .ackrow input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.trophy-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:86vh;overflow:auto}
+.trophy-box .th{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.trophy-box h2{font-size:1.4rem}
+.trophy-box .closex{margin-left:auto}
+.rankbar{height:9px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:14px 0 6px}
+.rankbar i{display:block;height:100%;background:var(--accent)}
+.troph-sub{font-size:.78rem;color:var(--muted);font-family:var(--mono);margin-bottom:18px}
+.tsec-h{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:16px 0 10px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{display:flex;gap:10px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.badge.locked{opacity:.4}
+.badge .bi{font-size:1.4rem;flex:none}
+.badge .bn{font-size:.84rem;font-weight:600}
+.badge .bd{font-size:.72rem;color:var(--muted)}
+.vault{display:grid;gap:7px}
+.vaultflag{font-family:var(--mono);font-size:.82rem;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 11px;display:flex;gap:9px;align-items:center}
+.vaultflag .fc{color:var(--signal)}
+.vaultflag .fn{color:var(--accent);margin-left:auto}
+.vaultempty{font-size:.84rem;color:var(--muted)}
 
 @media (max-width:860px){
   .shell{grid-template-columns:1fr}
   .rail{position:static;max-height:none;border-right:none;border-bottom:1px solid var(--line)}
   .mlist{flex-direction:row;overflow-x:auto;padding-bottom:6px}
-  .mitem{flex:none;width:200px}
+  .mitem{flex:none;width:210px}
+  .track-head{margin-top:12px}
   .rail-foot{display:none}
   .main{max-width:100%}
 }
@@ -240,17 +274,17 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
 <body>
 
 <!-- authorization gate -->
-<div class="gate" id="gate">
+<div class="overlay" id="gate">
   <div class="gate-box">
     <div class="glabel">Ground rules</div>
     <h2>One quick thing first</h2>
-    <p>Foothold is a safe place to learn. Every command you type hits a simulated network built into the page — nothing leaves your browser. The goal is to learn the craft the way working security people actually do it: <b>legally, and only with permission.</b></p>
+    <p>Foothold is a safe place to learn. Every command you type hits a simulated network built into the page — nothing leaves your browser. The goal is to learn the craft the way working security people do: <b>legally, and only with permission.</b></p>
     <div class="roe">
       <ul>
         <li>Test only systems you own or have <b>written authorization</b> to assess.</li>
         <li>Stay inside the agreed scope. Out of scope is out of bounds.</li>
         <li>Unauthorized access to computers is a crime in most countries.</li>
-        <li>Practice on legal sites: Hack The Box, TryHackMe, PortSwigger, OverTheWire, or your own lab.</li>
+        <li>Practice on legal ranges: Hack The Box, TryHackMe, PortSwigger, OverTheWire, or your own lab.</li>
       </ul>
     </div>
     <label class="ackrow">
@@ -261,69 +295,92 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;p
   </div>
 </div>
 
+<!-- trophy case -->
+<div class="overlay hide" id="trophy">
+  <div class="trophy-box">
+    <div class="th"><span style="font-size:1.6rem">&#127942;</span><h2>Trophy case</h2><button class="icon-btn closex" id="trophyclose" aria-label="Close">&times;</button></div>
+    <div id="rankline" class="troph-sub"></div>
+    <div class="rankbar"><i id="rankfill" style="width:0%"></i></div>
+    <div class="troph-sub" id="xpsummary"></div>
+    <div class="tsec-h">Badges</div>
+    <div class="badges" id="badges"></div>
+    <div class="tsec-h">Flag vault</div>
+    <div class="vault" id="vault"></div>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand">foothold<span class="dot">.</span><span class="cur"></span></div>
   <div class="spacer"></div>
+  <div class="rankpill" id="rankval" title="Your rank rises with XP">Trainee</div>
   <div class="stat" title="Experience points"><span>XP</span><b id="xpval">0</b></div>
-  <div class="stat"><b id="donecount">0</b><span>/7 modules</span></div>
+  <div class="stat"><b id="donecount">0</b><span id="donetot">/0</span></div>
   <div class="xp-ring" id="ring" style="--p:0"><span id="ringpct">0%</span></div>
-  <button class="icon-btn" id="themebtn" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
-  <button class="icon-btn" id="resetbtn" title="Reset all progress" aria-label="Reset progress">↺</button>
+  <button class="icon-btn" id="trophybtn" title="Trophy case" aria-label="Trophy case">&#127942;</button>
+  <button class="icon-btn" id="themebtn" title="Toggle light / dark" aria-label="Toggle theme">&#9680;</button>
+  <button class="icon-btn" id="resetbtn" title="Reset all progress" aria-label="Reset progress">&#8634;</button>
 </header>
 
 <div class="shell">
   <nav class="rail">
     <h2>Your path</h2>
-    <ul class="mlist" id="mlist"></ul>
+    <div id="mlist"></div>
     <div class="rail-foot">
-      A simulated lab, safe to experiment in. On a real job, a penetration test starts with a signed scope and rules of engagement.
+      Four tracks, each ending in a no-hints capstone. Clear a unit to unlock the next. A real engagement starts the same way: a signed scope and rules of engagement.
     </div>
   </nav>
-  <main class="main" id="main"><!-- mission renders here --></main>
+  <main class="main" id="main"></main>
 </div>
 
 <script>
 /* ============================================================
-   FOOTHOLD — data
+   FOOTHOLD — a hands-on, gamified intro to ethical pentesting.
+   Everything is simulated in the browser.
    ============================================================ */
 
-/* ---- shared tiny filesystem helpers (used by the shell) ---- */
+/* tiny filesystem helpers used by shell specs */
 function F(content){return {type:'file',content:content};}
 function D(children){return {type:'dir',children:children};}
 
-/* ============================================================
-   MISSION DATA
-   Each mission: brief, learn cards, a shell spec, tasks, quiz.
-   Shell spec: {user,host,cwd,fs,tools} where tools is a map of
-   toolName -> fn(argv, shell) returning an array of output lines
-   (strings, or {t,c} for colored lines).
-   ============================================================ */
+/* tracks (grouping + per-track completion badge) */
+const TRACKS=[
+  {id:"linux",  label:"Linux Ground",        badge:"Shell Native", icon:"\u{1F427}"},
+  {id:"net",    label:"Networks & Services",  badge:"Pathfinder",   icon:"\u{1F310}"},
+  {id:"breakin",label:"Breaking In",          badge:"Door Kicker",  icon:"\u{1F513}"},
+  {id:"post",   label:"After Access",         badge:"Deep Diver",   icon:"\u{1F451}"}
+];
+function trackOf(u){return TRACKS.find(t=>t.id===u.track);}
 
-const MISSIONS = [
-/* ---------------- 0: Terminal ---------------- */
+/* ============================================================
+   UNITS — ordered. type:"module" teaches; type:"capstone" tests.
+   module: brief, cards, shell{user,host,cwd,fs,tools}, tasks, quiz
+   capstone: brief, objective, shell, flag, hints[], reward, debrief[]
+   task.ok(a,shell): a={cmd,args,flags,raw}
+   ============================================================ */
+const UNITS = [
+
+/* ===== TRACK 1 — LINUX GROUND ================================ */
+
 {
-  id:"m0", num:"00", code:"TERMINAL", est:"7 min",
+  id:"lx1", track:"linux", type:"module", num:"01", code:"TERMINAL", est:"7 min",
   title:"Speak to the machine",
-  sub:"It all runs through a shell. Get comfortable moving around, reading files, and searching before you ever scan a target.",
+  sub:"It all runs through a shell. Get comfortable moving around, reading files, and searching before you ever touch a target.",
   tags:["Linux","shell","navigation"],
   brief:{from:"// new to the terminal? start here",
     lines:[
-      "Your working machine is a Linux box, and everything happens through the shell — a text conversation with the computer. Hacking starts with being able to move around one comfortably.",
-      "You're in a practice home directory with a few files. Find your way around, read what's there, and learn to search. These five moves show up in every module that follows."
+      "Your working machine is a Linux box, and everything happens through the shell \u2014 a text conversation with the computer. Hacking starts with moving around one comfortably.",
+      "You're in a practice home directory with a few files. Find your way around, read what's there, and learn to search. These moves show up in every module that follows."
     ]},
   cards:[
     {i:"map",h:"The prompt tells you where you are",
-     html:`<p>A shell prompt looks like <span class="cmdtag">analyst@kali:~$</span>. Read it left to right: your <b>user</b>, the <b>@</b>, the <b>host</b> (machine name), then your <b>location</b>. The <span class="cmdtag">~</span> is shorthand for your home directory, and <span class="cmdtag">$</span> means a normal user (a <span class="cmdtag">#</span> would mean root — full control).</p>
-     <ul><li>See where you are: <span class="cmdtag">pwd</span> (print working directory)</li><li>Look around: <span class="cmdtag">ls</span> (list)</li></ul>`},
+     html:`<p>A shell prompt looks like <span class="cmdtag">analyst@kali:~$</span>. Read it left to right: your <b>user</b>, the <b>@</b>, the <b>host</b>, then your <b>location</b>. The <span class="cmdtag">~</span> is your home directory, and <span class="cmdtag">$</span> means a normal user (a <span class="cmdtag">#</span> would mean root \u2014 full control).</p>
+     <ul><li>See where you are: <span class="cmdtag">pwd</span></li><li>Look around: <span class="cmdtag">ls</span></li></ul>`},
     {i:"flags",h:"Flags change what a command does",
-     html:`<p>Most commands take <b>flags</b> — short switches starting with <span class="cmdtag">-</span>. They stack. <span class="cmdtag">ls -l</span> shows a long, detailed list; <span class="cmdtag">ls -a</span> reveals hidden files (ones whose names start with a dot); <span class="cmdtag">ls -la</span> does both at once.</p>
-     <p class="muted">Hidden files matter to an attacker: secrets, config, and notes love to hide in dotfiles like <span class="cmdtag">.env</span> or <span class="cmdtag">.bash_history</span>.</p>`},
-    {i:"read",h:"Read and move",
-     html:`<ul><li>Print a file: <span class="cmdtag">cat filename</span></li><li>Step into a folder: <span class="cmdtag">cd logs</span></li><li>Go back up one level: <span class="cmdtag">cd ..</span></li><li>Jump home: <span class="cmdtag">cd</span> or <span class="cmdtag">cd ~</span></li></ul>
-     <div class="tip"><b>Why it matters</b><span>Half of hacking is reading. Config files, logs, and leftover notes hand you credentials and clues long before any exploit does.</span></div>`},
-    {i:"grep",h:"Search inside files with grep",
-     html:`<p><span class="cmdtag">grep</span> finds lines that match a word. <span class="cmdtag">grep password creds.txt</span> prints every line in <span class="cmdtag">creds.txt</span> containing "password". On a real box you'll grep through huge files for the one line that matters.</p>
-     <div class="tip"><b>Try the lab</b><span>Type the commands yourself below. The checklist ticks off as you go — and <kbd>↑</kbd> recalls your last command.</span></div>`}
+     html:`<p>Most commands take <b>flags</b> \u2014 short switches starting with <span class="cmdtag">-</span>. They stack. <span class="cmdtag">ls -l</span> shows a long, detailed list; <span class="cmdtag">ls -a</span> reveals hidden files (names starting with a dot); <span class="cmdtag">ls -la</span> does both.</p>
+     <p class="muted">Hidden files matter to an attacker: secrets and config love to hide in dotfiles like <span class="cmdtag">.env</span> or <span class="cmdtag">.bash_history</span>.</p>`},
+    {i:"read",h:"Read, move, and search",
+     html:`<ul><li>Print a file: <span class="cmdtag">cat filename</span></li><li>Step into a folder: <span class="cmdtag">cd logs</span>  (up one: <span class="cmdtag">cd ..</span>, home: <span class="cmdtag">cd</span>)</li><li>Search inside a file: <span class="cmdtag">grep password creds.txt</span></li></ul>
+     <div class="tip"><b>Why it matters</b><span>Half of hacking is reading. Config files, logs, and leftover notes hand you credentials long before any exploit does.</span></div>`}
   ],
   shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({
@@ -331,17 +388,17 @@ const MISSIONS = [
       "creds.txt":F("# scratch notes - clean this up later!!\napi_endpoint = https://acme-corp.test/api\nservice_user = svc-deploy\ndb_password = hunter2   # TODO: rotate, remove from here\nticket = JIRA-4821"),
       ".env":F("APP_ENV=staging\nADMIN_EMAIL=admin@acme-corp.test\nSECRET_KEY=dev-do-not-ship"),
       logs:D({"auth.log":F("Dec 17 09:14:02 kali sshd[1201]: Accepted password for analyst from 10.10.14.9\nDec 17 09:15:41 kali sudo: analyst : command not allowed"),
-              "access.log":F('10.10.14.9 - - [17/Dec/2026:09:14:02] "GET / HTTP/1.1" 200 1024\n10.10.14.9 - - [17/Dec/2026:09:14:08] "GET /admin HTTP/1.1" 301 0')})
+              "access.log":F('10.10.14.9 - - [17/Dec/2026:09:14:02] "GET / HTTP/1.1" 200 1024')})
     })})})},
     tools:{}},
   tasks:[
-    {id:"t0a",p:"Print your current location.",ans:"pwd",hint:"Just three letters — it prints the working directory.",
+    {id:"t0a",p:"Print your current location.",ans:"pwd",hint:"Three letters \u2014 it prints the working directory.",
       ok:(a)=>a.cmd==="pwd"},
-    {id:"t0b",p:"List everything here, including hidden files.",ans:"ls -la",hint:"ls lists; add the -a flag for all (hidden) files. -la works too.",
+    {id:"t0b",p:"List everything here, including hidden files.",ans:"ls -la",hint:"ls lists; add -a for all (hidden) files. -la works too.",
       ok:(a)=>a.cmd==="ls"&&/a/.test(a.flags)},
     {id:"t0c",p:"Read the README.txt file.",ans:"cat README.txt",hint:"Use cat followed by the filename.",
       ok:(a)=>a.cmd==="cat"&&a.args.some(x=>/readme/i.test(x))},
-    {id:"t0d",p:"Search creds.txt for the word password.",ans:"grep password creds.txt",hint:"grep <word> <file> — grep password creds.txt",
+    {id:"t0d",p:"Search creds.txt for the word password.",ans:"grep password creds.txt",hint:"grep <word> <file>",
       ok:(a)=>a.cmd==="grep"&&a.args.some(x=>/password/i.test(x))&&a.args.some(x=>/creds/i.test(x))},
     {id:"t0e",p:"Move into the logs directory.",ans:"cd logs",hint:"cd changes directory. The folder is called logs.",
       ok:(a)=>a.cmd==="cd"&&a.args[0]&&/logs/.test(a.args[0])}
@@ -350,45 +407,245 @@ const MISSIONS = [
     {q:"In the prompt analyst@kali:~$, what does the ~ stand for?",
      opts:["The root directory /","Your home directory","The last command you ran","A hidden file"],a:1,
      e:"The tilde ~ is shorthand for the current user's home directory, e.g. /home/analyst."},
-    {q:"Which command reveals files whose names start with a dot (hidden files)?",
+    {q:"Which command reveals files whose names start with a dot?",
      opts:["ls -l","ls -a","cat -h","pwd -a"],a:1,
-     e:"The -a flag means 'all' and includes dotfiles. ls -la adds the long detailed view too."},
+     e:"The -a flag means 'all' and includes dotfiles. ls -la adds the long view too."},
     {q:"You want every line containing 'token' inside config.yml. What do you run?",
      opts:["cat token config.yml","find token config.yml","grep token config.yml","ls token config.yml"],a:2,
-     e:"grep <pattern> <file> searches inside a file. grep token config.yml prints matching lines."}
+     e:"grep <pattern> <file> searches inside a file."}
   ]
 },
 
-/* ---------------- 1: Recon ---------------- */
 {
-  id:"m1", num:"01", code:"RECON", est:"9 min",
-  title:"Map before you move",
-  sub:"Reconnaissance is learning everything you can about a target — ideally without touching it. The quiet phase that makes the loud ones work.",
-  tags:["OSINT","DNS","whois","passive"],
-  brief:{from:"// engagement ACME-2026 — scope: *.acme-corp.test",
+  id:"lx2", track:"linux", type:"module", num:"02", code:"PERMISSIONS", est:"10 min",
+  title:"Who owns what",
+  sub:"Every file on Linux carries permissions. Reading them stops you getting blocked \u2014 and spotting a wrong one is where privilege escalation begins.",
+  tags:["Linux","chmod","SUID","permissions"],
+  brief:{from:"// same box, deeper look",
     lines:[
-      "You've signed a contract to assess Acme Corp's external footprint. Before scanning anything, you map the attack surface from public sources — this is passive recon, and it rarely alerts the target.",
+      "Linux decides who can read, write, or run each file using permission bits. As an attacker and as a defender, you need to read them at a glance and change them.",
+      "You'll decode an `ls -l` listing, lock down a secret, make a script executable, and hunt for the special bit that lets a program run as its owner \u2014 the first thing a pentester looks for after landing on a box."
+    ]},
+  cards:[
+    {i:"rwx",h:"Read the permission string",
+     html:`<p><span class="cmdtag">ls -l</span> prints a line like <span class="cmdtag">-rwxr-xr--</span>. The first char is the type (<span class="cmdtag">-</span> file, <span class="cmdtag">d</span> directory). The next nine are three groups of <b>rwx</b> \u2014 for the <b>owner</b>, the <b>group</b>, and <b>everyone else</b>.</p>
+     <ul><li><b>r</b> read &middot; <b>w</b> write &middot; <b>x</b> execute (run)</li><li>A dash means that permission is denied.</li></ul>`},
+    {i:"chmod",h:"chmod with numbers",
+     html:`<p>Each rwx group is one octal digit: <b>r=4, w=2, x=1</b>, added together.</p>
+     <ul><li><span class="cmdtag">7</span> = rwx &middot; <span class="cmdtag">6</span> = rw- &middot; <span class="cmdtag">5</span> = r-x &middot; <span class="cmdtag">4</span> = r--</li><li><span class="cmdtag">chmod 600 secret.txt</span> \u2014 owner read/write, no one else</li><li><span class="cmdtag">chmod 755 script.sh</span> \u2014 owner full, others read/run</li><li><span class="cmdtag">chmod +x script.sh</span> \u2014 just make it executable</li></ul>
+     <div class="tip"><b>Red flag</b><span><span class="cmdtag">chmod 777</span> gives everyone full control. On a real system that's a vulnerability, not a convenience.</span></div>`},
+    {i:"suid",h:"The SUID bit \u2014 where privesc starts",
+     html:`<p>A file with the <b>SUID</b> bit runs with the privileges of its <i>owner</i>, not whoever launched it. If a root-owned SUID program can be bent into running your commands, you become root.</p>
+     <p>Find them all: <span class="cmdtag">find / -perm -4000 2>/dev/null</span> \u2014 that lists every SUID binary, ignoring errors.</p>
+     <div class="tip"><b>Defender's lesson</b><span>Every SUID binary is attack surface. Least privilege \u2014 remove the bit unless it's truly needed \u2014 is the whole game.</span></div>`}
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({
+      "deploy.sh":F("#!/bin/bash\necho deploying..."),
+      "secret.txt":F("vpn_psk = correct-horse-battery-staple"),
+      "readme":F("files here:\n  deploy.sh   a script (not yet executable)\n  secret.txt  sensitive - lock it down to 600\nthen hunt SUID binaries across the system.")
+    })})})},
+    tools:{
+      find:(argv)=>{
+        if(argv.includes("-perm")&&argv.some(x=>/4000/.test(x)))
+          return[{t:"/usr/bin/find",c:"green"},{t:"/usr/bin/passwd",c:"green"},{t:"/usr/bin/sudo",c:"green"},{t:"/usr/bin/pkexec",c:"green"},{t:"/usr/bin/mount",c:"green"},"",{t:"(each of these runs as its owner \u2014 root. Worth checking against GTFOBins.)",c:"dim"}];
+        return[{t:"find: try the SUID hunt: find / -perm -4000 2>/dev/null",c:"dim"}];
+      }
+    }},
+  tasks:[
+    {id:"t2a",p:"List the files in long format so you can see permissions.",ans:"ls -l",hint:"ls with the -l flag.",
+      ok:(a)=>a.cmd==="ls"&&/l/.test(a.flags)},
+    {id:"t2b",p:"Lock secret.txt down to owner-only read/write (600).",ans:"chmod 600 secret.txt",hint:"chmod 600 secret.txt",
+      ok:(a)=>a.cmd==="chmod"&&a.args.some(x=>/^600$/.test(x))&&a.args.some(x=>/secret/.test(x))},
+    {id:"t2c",p:"Make deploy.sh executable.",ans:"chmod +x deploy.sh",hint:"chmod +x deploy.sh  (or chmod 755 deploy.sh)",
+      ok:(a)=>a.cmd==="chmod"&&/(\+x|7[0-7][0-7])/.test(a.raw)&&a.args.some(x=>/deploy/.test(x))},
+    {id:"t2d",p:"Find every SUID binary on the system.",ans:"find / -perm -4000 2>/dev/null",hint:"find / -perm -4000 2>/dev/null",
+      ok:(a)=>a.cmd==="find"&&/4000/.test(a.raw)}
+  ],
+  quiz:[
+    {q:"A file shows permissions -rwxr-x---. What can 'everyone else' do with it?",
+     opts:["Read and run it","Read it only","Nothing","Write to it"],a:2,
+     e:"The last triplet (others) is ---, so everyone outside the owner and group has no access at all."},
+    {q:"What octal mode means owner rwx, group r-x, others r-x?",
+     opts:["644","600","755","777"],a:2,
+     e:"rwx=7, r-x=5, r-x=5 -> 755. A common mode for executables."},
+    {q:"Why do pentesters immediately hunt SUID binaries after landing on a box?",
+     opts:["They are always malware","A root-owned SUID program can often be abused to run code as root","They contain passwords","They speed up the shell"],a:1,
+     e:"SUID programs run as their owner. If that owner is root and the program can execute your input, that's a direct path to root."}
+  ]
+},
+
+{
+  id:"lx3", track:"linux", type:"module", num:"03", code:"TEXT", est:"11 min",
+  title:"Pipes and plumbing",
+  sub:"Real boxes bury the one line you need inside huge files. You win by chaining small tools together with pipes.",
+  tags:["Linux","pipes","grep","cut/sort/uniq"],
+  brief:{from:"// a web server's access log landed in your home dir",
+    lines:[
+      "A single Linux idea does most of the heavy lifting: each tool does one thing, and the pipe <b>|</b> feeds one tool's output into the next. Stack them and you can carve answers out of enormous files.",
+      "You've got an access.log full of web requests. Count it, peek at it, pull out just the attacker IPs, then build a pipeline that ranks them \u2014 the exact move you'd make triaging a real incident."
+    ]},
+  cards:[
+    {i:"pipe",h:"stdout, stdin, and the pipe",
+     html:`<p>A command's output is its <b>stdout</b>. The pipe <span class="cmdtag">|</span> connects that output to the next command's input (<b>stdin</b>) instead of the screen.</p>
+     <p><span class="cmdtag">cat access.log | grep POST</span> \u2014 cat sends the file to grep, which keeps only matching lines.</p>`},
+    {i:"kit",h:"The text toolkit",
+     html:`<ul><li><span class="cmdtag">wc -l</span> count lines</li><li><span class="cmdtag">head -n 5</span> / <span class="cmdtag">tail -n 5</span> first / last lines</li><li><span class="cmdtag">cut -d' ' -f1</span> split each line on a delimiter, keep field 1</li><li><span class="cmdtag">sort</span> order lines &middot; <span class="cmdtag">uniq -c</span> collapse duplicates and count them</li></ul>
+     <p class="muted"><span class="cmdtag">uniq</span> only collapses <i>adjacent</i> duplicates \u2014 so you almost always <span class="cmdtag">sort</span> first.</p>`},
+    {i:"redir",h:"Redirect output to a file",
+     html:`<p>The pipe feeds another command; <b>redirection</b> feeds a file.</p>
+     <ul><li><span class="cmdtag">command > out.txt</span> write (overwrite)</li><li><span class="cmdtag">command >> out.txt</span> append</li></ul>
+     <div class="tip"><b>The classic one-liner</b><span><span class="cmdtag">cut -d' ' -f1 access.log | sort | uniq -c</span> \u2014 pull the IP from each line, group them, and count. Loud talkers rise to the top.</span></div>`}
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({
+      "access.log":F('10.10.14.9 GET /\n10.10.14.9 GET /login\n203.0.113.7 GET /admin\n203.0.113.7 POST /admin/login\n203.0.113.7 POST /admin/login\n203.0.113.7 POST /admin/login\n10.10.14.9 GET /dashboard\n198.51.100.4 GET /\n203.0.113.7 GET /backup\n203.0.113.7 GET /backup/creds.bak'),
+      "users.txt":F("alice\nbob\nalice\ncarol\nbob\nbob")
+    })})})},
+    tools:{}},
+  tasks:[
+    {id:"t3a",p:"Count how many lines are in access.log.",ans:"wc -l access.log",hint:"wc -l <file>",
+      ok:(a)=>a.cmd==="wc"&&/l/.test(a.flags)&&a.args.some(x=>/access\.log/.test(x))},
+    {id:"t3b",p:"Show just the first 5 lines of access.log.",ans:"head -n 5 access.log",hint:"head -n 5 access.log (head -5 works too)",
+      ok:(a)=>a.cmd==="head"&&/access\.log/.test(a.raw)&&/5/.test(a.raw)},
+    {id:"t3c",p:"Pull just the IP (first field) out of each log line.",ans:"cut -d' ' -f1 access.log",hint:"cut -d' ' -f1 access.log  \u2014 split on a space, keep field 1",
+      ok:(a)=>a.cmd==="cut"&&/-f\s*1|-f1/.test(a.raw)&&/access\.log/.test(a.raw)},
+    {id:"t3d",p:"Build a pipeline that lists each IP with how many requests it made.",ans:"cut -d' ' -f1 access.log | sort | uniq -c",hint:"cut the IP, then | sort | uniq -c",
+      ok:(a)=>/cut/.test(a.raw)&&/\|/.test(a.raw)&&/uniq/.test(a.raw)}
+  ],
+  quiz:[
+    {q:"What does the pipe | do between two commands?",
+     opts:["Runs them at the same time","Sends the first command's output into the second as input","Saves output to a file","Compares their output"],a:1,
+     e:"| connects stdout of the left command to stdin of the right. Redirection (>) is what writes to a file."},
+    {q:"Why do you usually run sort before uniq?",
+     opts:["sort is faster","uniq only collapses adjacent duplicate lines, so they must be grouped first","uniq needs a sorted file to open","It doesn't matter"],a:1,
+     e:"uniq compares each line to the one before it, so identical lines must be next to each other \u2014 sort guarantees that."},
+    {q:"Which writes output to a file WITHOUT erasing what's already there?",
+     opts:["command > file","command >> file","command | file","command < file"],a:1,
+     e:">> appends. A single > overwrites the file from scratch."}
+  ]
+},
+
+{
+  id:"cap1", track:"linux", type:"capstone", num:"C1", code:"LOCKED OUT", est:"~8 min",
+  title:"Capstone: Locked Out",
+  sub:"No checklist this time. You have a messy home directory and one flag hidden in it. Use everything from the Linux track to dig it out.",
+  tags:["capstone","no hints = bonus","Linux"],
+  reward:40,
+  brief:{from:"// solo challenge \u2014 find the flag",
+    lines:[
+      "A sloppy user left a flag somewhere in their home directory. It isn't in plain sight, and nothing will tell you each step.",
+      "Think like the first three modules: read everything (including hidden files), follow what you find, and use grep or a pipe to pull the one line that matters out of a noisy file. Capture the FOOTHOLD{...} flag and submit it below."
+    ]},
+  objective:"Find the flag hidden in /home/analyst and submit it. It is a line of the form FOOTHOLD{...}.",
+  flag:"FOOTHOLD{read_everything}",
+  hints:[
+    "The README points you at the obvious files, but the real trail starts with the files it does NOT mention. List hidden files with ls -a.",
+    "The hidden .breadcrumb file names where the key is and the word the winning line contains.",
+    "cd into vault, then pull the right line out of the big log: grep ACCESS log.txt  (or  cat log.txt | grep ACCESS)."
+  ],
+  debrief:[
+    "You chained navigation, hidden-file discovery, and a filtered read \u2014 exactly how you'd triage a real box.",
+    "Defensive takeaway: secrets end up in dotfiles and log files constantly. Secret-scanning and not logging sensitive values are cheap wins that would have closed this door."
+  ],
+  shell:{user:"analyst",host:"workstation",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({
+      "README.txt":F("Nothing interesting here. Just my notes and some old logs in vault/.\n(If you're poking around: you won't find anything in the files I've listed.)"),
+      "notes.txt":F("groceries\ncall the bank\nrenew domain"),
+      ".breadcrumb":F("ok fine. the key is in vault/log.txt.\nthe line you want has the word ACCESS in it. good luck."),
+      vault:D({
+        "decoy.txt":F("ACCESS policy draft v1 - nothing here\nplease see log.txt"),
+        "log.txt":F("2026-12-01 10:02 service started\n2026-12-01 10:03 health check ok\n2026-12-01 10:04 user login analyst\n2026-12-01 10:05 cache warmed\n2026-12-01 10:06 ACCESS GRANTED FOOTHOLD{read_everything}\n2026-12-01 10:07 health check ok\n2026-12-01 10:08 backup rotated\n2026-12-01 10:09 health check ok")
+      })
+    })})})},
+    tools:{}}
+},
+
+/* ===== TRACK 2 — NETWORKS & SERVICES ========================= */
+
+{
+  id:"nt1", track:"net", type:"module", num:"04", code:"PORTS", est:"9 min",
+  title:"Numbered doors",
+  sub:"Before you scan anything, understand what you're scanning: ports, the services behind them, and how two machines actually start talking.",
+  tags:["networking","ports","TCP/UDP","netcat"],
+  brief:{from:"// networking fundamentals \u2014 target 10.10.14.20",
+    lines:[
+      "A server is one machine running many services at once. Each service waits for connections on a numbered <b>port</b>. Knowing which port means which service is how you turn a scan result into a plan.",
+      "You'll meet the well-known ports, see how a TCP connection opens, then 'grab a banner' \u2014 connect to a port by hand and read what the service announces about itself."
+    ]},
+  cards:[
+    {i:"ports",h:"65,535 doors per host",
+     html:`<p>Ports 0\u201365535 each identify one service. The low, <b>well-known</b> ones are worth memorizing:</p>
+     <ul><li><span class="cmdtag">21</span> FTP &middot; <span class="cmdtag">22</span> SSH &middot; <span class="cmdtag">23</span> Telnet</li><li><span class="cmdtag">25</span> SMTP mail &middot; <span class="cmdtag">53</span> DNS</li><li><span class="cmdtag">80</span> HTTP &middot; <span class="cmdtag">443</span> HTTPS</li><li><span class="cmdtag">3306</span> MySQL &middot; <span class="cmdtag">3389</span> RDP</li></ul>`},
+    {i:"handshake",h:"TCP, UDP, and the handshake",
+     html:`<p><b>TCP</b> is connection-oriented and reliable. It opens with a three-way handshake: your <span class="cmdtag">SYN</span>, the server's <span class="cmdtag">SYN-ACK</span>, your <span class="cmdtag">ACK</span> \u2014 now data flows. SSH, HTTP, and most services ride TCP.</p>
+     <p><b>UDP</b> is fire-and-forget: no handshake, no guarantee of delivery. Faster, used by DNS, VoIP, and games.</p>
+     <p class="muted">A port scanner works by starting that handshake and watching what comes back.</p>`},
+    {i:"banner",h:"Banner grabbing with netcat",
+     html:`<p><span class="cmdtag">nc</span> (netcat) opens a raw connection to a host and port. Many services greet you the instant you connect \u2014 that greeting is a <b>banner</b>, and it often leaks the exact software and version.</p>
+     <p><span class="cmdtag">nc 10.10.14.20 22</span> \u2014 connect to SSH and read its banner.</p>
+     <div class="tip"><b>Why it matters</b><span>A version string like <span class="cmdtag">OpenSSH 8.2p1</span> is the thread you pull to find known vulnerabilities. Recon is just collecting these threads.</span></div>`}
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({"targets.txt":F("primary target: 10.10.14.20\ntry banner grabs on 22, 25, 80")})})})},
+    tools:{
+      nc:(argv)=>{
+        const ip=argv.find(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x));
+        const port=argv.find(x=>/^\d{1,5}$/.test(x));
+        if(!ip||!port)return[{t:"usage: nc <host> <port>   e.g. nc 10.10.14.20 22",c:"red"}];
+        if(port==="22")return[{t:"SSH-2.0-OpenSSH_8.2p1 Ubuntu-4ubuntu0.5",c:"green"},{t:"(that banner names the exact SSH build \u2014 Ctrl-C to close nc)",c:"dim"}];
+        if(port==="25")return[{t:"220 mail.acme-corp.test ESMTP Postfix (Ubuntu)",c:"green"}];
+        if(port==="80")return[{t:"(connected \u2014 HTTP stays silent until you send a request. Easier to read a web server with curl.)",c:"dim"}];
+        return[{t:"(connection to "+ip+":"+port+" \u2014 no banner returned)",c:"dim"}];
+      },
+      netcat:(argv,shell)=>shell.tools.nc(argv,shell)
+    }},
+  tasks:[
+    {id:"t4a",p:"Grab the SSH banner from 10.10.14.20 (port 22).",ans:"nc 10.10.14.20 22",hint:"nc <host> 22",
+      ok:(a)=>a.cmd==="nc"&&/10\.10\.14\.20/.test(a.raw)&&/\b22\b/.test(a.raw)},
+    {id:"t4b",p:"Grab the mail server banner on port 25.",ans:"nc 10.10.14.20 25",hint:"Same tool, port 25.",
+      ok:(a)=>a.cmd==="nc"&&/\b25\b/.test(a.raw)}
+  ],
+  quiz:[
+    {q:"Which port normally carries HTTPS?",
+     opts:["22","80","443","3306"],a:2,
+     e:"443 is HTTPS. 80 is plain HTTP, 22 is SSH, 3306 is MySQL."},
+    {q:"What is the correct TCP three-way handshake order?",
+     opts:["ACK, SYN, SYN-ACK","SYN, SYN-ACK, ACK","SYN, ACK, FIN","PING, PONG, ACK"],a:1,
+     e:"Client SYN -> server SYN-ACK -> client ACK. Then the connection is established."},
+    {q:"What is a service 'banner'?",
+     opts:["A firewall warning","The greeting text a service sends on connect, often naming its software/version","An error page","The port number"],a:1,
+     e:"Many services announce themselves on connection. That banner frequently reveals the exact version \u2014 gold for finding known flaws."}
+  ]
+},
+
+{
+  id:"nt2", track:"net", type:"module", num:"05", code:"RECON", est:"9 min",
+  title:"Map before you move",
+  sub:"Reconnaissance is learning everything you can about a target \u2014 ideally without touching it. The quiet phase that makes the loud ones work.",
+  tags:["OSINT","DNS","whois","passive"],
+  brief:{from:"// engagement ACME-2026 \u2014 scope: *.acme-corp.test",
+    lines:[
+      "You've signed a contract to assess Acme Corp's external footprint. Before scanning anything, you map the attack surface from public sources \u2014 passive recon, which rarely alerts the target.",
       "Your target domain is acme-corp.test. Find out who owns it, which servers answer for it, and where its mail goes. Each record is a potential door."
     ]},
   cards:[
     {i:"what",h:"Passive vs active recon",
-     html:`<p><b>Passive recon</b> uses public data only — DNS, WHOIS, search engines, social media. You never send a packet to the target's own systems, so there's nothing to detect.</p>
-     <p><b>Active recon</b> (the next module) touches the target directly — port scans, banner grabs. Louder, richer, more likely to be logged.</p>
+     html:`<p><b>Passive recon</b> uses public data only \u2014 DNS, WHOIS, search engines. You never send a packet to the target's own systems, so there's nothing to detect.</p>
+     <p><b>Active recon</b> (next module) touches the target directly \u2014 port scans, banner grabs. Louder, richer, more likely logged.</p>
      <div class="tip"><b>Pro move</b><span>Start passive. The more you learn for free, the fewer noisy probes you need later.</span></div>`},
-    {i:"whois",h:"WHOIS — who owns the name",
-     html:`<p><span class="cmdtag">whois acme-corp.test</span> queries domain registration: the registrar, creation and expiry dates, name servers, and sometimes contact emails. Those emails and org names feed the next phase and social-engineering awareness.</p>`},
-    {i:"dns",h:"DNS — the internet's phone book",
+    {i:"whois",h:"WHOIS \u2014 who owns the name",
+     html:`<p><span class="cmdtag">whois acme-corp.test</span> queries domain registration: registrar, creation/expiry dates, name servers, and sometimes contact emails that feed the next phase.</p>`},
+    {i:"dns",h:"DNS \u2014 the internet's phone book",
      html:`<p>DNS maps names to machines. <span class="cmdtag">dig</span> (or <span class="cmdtag">host</span>) looks up records:</p>
-     <ul><li><b>A</b> — the IPv4 address a name points to</li><li><b>MX</b> — the mail servers for the domain</li><li><b>NS</b> — the authoritative name servers</li><li><b>TXT</b> — free text (SPF, verification tokens, sometimes leaks)</li></ul>
-     <p class="muted">Query a record type with <span class="cmdtag">dig MX acme-corp.test</span>.</p>`},
-    {i:"scope",h:"Scope is the law of the job",
-     html:`<div class="tip"><b>Non-negotiable</b><span>Your contract defines exactly which domains and IPs are in scope. A subdomain you discover but that isn't listed is <b>out of scope</b> — hands off until the scope is updated in writing.</span></div>`}
+     <ul><li><b>A</b> \u2014 the IPv4 address a name points to</li><li><b>MX</b> \u2014 the mail servers for the domain</li><li><b>NS</b> \u2014 the authoritative name servers</li><li><b>TXT</b> \u2014 free text (SPF, verification, sometimes leaks)</li></ul>
+     <p class="muted">Query a type with <span class="cmdtag">dig MX acme-corp.test</span>.</p>`}
   ],
   shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({"scope.txt":F("In scope: acme-corp.test and all subdomains\nOut of scope: everything else. No exploitation this phase.")})})})},
     tools:{
-      whois:(argv)=>{const t=argv.find(x=>!x.startsWith("-"));if(!t)return[{t:"whois: no domain given. Try: whois acme-corp.test",c:"red"}];
-        return ["Domain Name: ACME-CORP.TEST","Registrar: Example Registrar, Inc.","Creation Date: 2019-07-02T00:00:00Z","Registry Expiry Date: 2027-07-02T00:00:00Z","Updated Date: 2026-03-14T00:00:00Z","Name Server: NS1.ACME-CORP.TEST","Name Server: NS2.ACME-CORP.TEST","Registrant Organization: Acme Corp (Lab)","Registrant Email: admin@acme-corp.test","Status: clientTransferProhibited"];},
+      whois:(argv)=>{const t=argv.find(x=>!x.startsWith("-"));if(!t)return[{t:"whois: no domain. Try: whois acme-corp.test",c:"red"}];
+        return ["Domain Name: ACME-CORP.TEST","Registrar: Example Registrar, Inc.","Creation Date: 2019-07-02T00:00:00Z","Registry Expiry Date: 2027-07-02T00:00:00Z","Name Server: NS1.ACME-CORP.TEST","Name Server: NS2.ACME-CORP.TEST","Registrant Organization: Acme Corp (Lab)","Registrant Email: admin@acme-corp.test","Status: clientTransferProhibited"];},
       dig:(argv)=>{const types=["A","AAAA","MX","NS","TXT","CNAME","SOA"];
         let rtype="A",dom=null;argv.forEach(x=>{if(types.includes(x.toUpperCase()))rtype=x.toUpperCase();else if(!x.startsWith("-")&&!x.startsWith("@"))dom=dom||x;});
         if(!dom)return[{t:"dig: missing domain. Try: dig acme-corp.test  (or  dig MX acme-corp.test)",c:"red"}];
@@ -403,61 +660,56 @@ const MISSIONS = [
       host:(argv)=>{const t=argv.find(x=>!x.startsWith("-"));if(!t)return[{t:"Usage: host <name>",c:"red"}];
         if(/mail\./.test(t))return[t+" has address 10.10.14.25"];
         if(/ns[12]\./.test(t))return[t+" has address 10.10.14.2"];
-        return[t+" has address 10.10.14.20",t+" mail is handled by 10 mail.acme-corp.test."];},
-      ping:(argv)=>{const t=argv.find(x=>!x.startsWith("-"))||"host";return [{t:"ping is noisy and may be out of scope for passive recon — but here's the lab response:",c:"dim"},"PING "+t+" (10.10.14.20): 56 data bytes","64 bytes from 10.10.14.20: icmp_seq=0 ttl=63 time=11.8 ms","--- "+t+" ping statistics ---","1 packets transmitted, 1 received, 0% packet loss"];}
+        return[t+" has address 10.10.14.20",t+" mail is handled by 10 mail.acme-corp.test."];}
     }},
   tasks:[
-    {id:"t1a",p:"Look up the domain registration for acme-corp.test.",ans:"whois acme-corp.test",hint:"The tool is whois, followed by the domain.",
+    {id:"t5a",p:"Look up the domain registration for acme-corp.test.",ans:"whois acme-corp.test",hint:"whois <domain>",
       ok:(a)=>a.cmd==="whois"&&a.args.some(x=>/acme-corp/.test(x))},
-    {id:"t1b",p:"Find the IP address (A record) for acme-corp.test.",ans:"dig acme-corp.test",hint:"dig with just the domain returns the A record by default.",
+    {id:"t5b",p:"Find the IP address (A record) for acme-corp.test.",ans:"dig acme-corp.test",hint:"dig with just the domain returns the A record.",
       ok:(a)=>a.cmd==="dig"&&a.args.some(x=>/acme-corp/.test(x))&&!a.args.some(x=>/^mx$/i.test(x))},
-    {id:"t1c",p:"Find the mail servers (MX record) for the domain.",ans:"dig MX acme-corp.test",hint:"Put the record type before the domain: dig MX acme-corp.test",
+    {id:"t5c",p:"Find the mail servers (MX record) for the domain.",ans:"dig MX acme-corp.test",hint:"dig MX acme-corp.test",
       ok:(a)=>a.cmd==="dig"&&a.args.some(x=>/^mx$/i.test(x))},
-    {id:"t1d",p:"Resolve the hostname mail.acme-corp.test to an address.",ans:"host mail.acme-corp.test",hint:"Use host (or dig) on the full subdomain mail.acme-corp.test.",
+    {id:"t5d",p:"Resolve mail.acme-corp.test to an address.",ans:"host mail.acme-corp.test",hint:"host (or dig) on the full subdomain.",
       ok:(a)=>(a.cmd==="host"||a.cmd==="dig")&&a.args.some(x=>/mail\.acme-corp/.test(x))}
   ],
   quiz:[
     {q:"Which activity is purely passive reconnaissance?",
-     opts:["Running a full nmap port scan","Querying public DNS and WHOIS records","Brute-forcing a login page","Uploading a web shell"],a:1,
-     e:"DNS and WHOIS are public lookups — you never contact the target's own hosts, so there's nothing for them to detect."},
-    {q:"You need the mail servers for a domain. Which DNS record type do you query?",
+     opts:["A full nmap port scan","Querying public DNS and WHOIS records","Brute-forcing a login","Uploading a web shell"],a:1,
+     e:"DNS and WHOIS are public lookups \u2014 you never contact the target's own hosts."},
+    {q:"You need the mail servers for a domain. Which record type?",
      opts:["A","MX","NS","TXT"],a:1,
      e:"MX (Mail eXchange) records list the servers that receive email for a domain."},
-    {q:"During recon you discover a subdomain that is NOT listed in your signed scope. What do you do?",
-     opts:["Scan it — you found it fairly","Leave it alone until the scope is updated in writing","Report it to the public","Exploit it quietly"],a:1,
-     e:"Scope is contractual. Anything outside it is off-limits until the client authorizes it in writing — testing it could be illegal."}
+    {q:"You find a subdomain NOT listed in your signed scope. What do you do?",
+     opts:["Scan it \u2014 you found it fairly","Leave it until the scope is updated in writing","Post it publicly","Exploit it quietly"],a:1,
+     e:"Scope is contractual. Anything outside it is off-limits until authorized in writing."}
   ]
 },
 
-/* ---------------- 2: Scanning ---------------- */
 {
-  id:"m2", num:"02", code:"SCAN", est:"11 min",
+  id:"nt3", track:"net", type:"module", num:"06", code:"SCAN", est:"11 min",
   title:"Knock on every door",
-  sub:"Now you touch the target. Scanning finds which ports are open and what's listening — the services that become your way in.",
+  sub:"Now you touch the target. Scanning finds which ports are open and what's listening \u2014 the services that become your way in.",
   tags:["nmap","ports","enumeration"],
-  brief:{from:"// engagement ACME-2026 — active phase authorized",
+  brief:{from:"// engagement ACME-2026 \u2014 active phase authorized",
     lines:[
-      "Recon pointed you at 10.10.14.20 — Acme's web server, in scope and authorized for active testing. Time to find out what it's running.",
-      "A host can have 65,535 TCP ports. Each open one is a service — and a service is a potential foothold. Map them, then identify exactly what version of what software answers. Versions are gold: they tell you what's outdated and exploitable."
+      "Recon pointed you at 10.10.14.20 \u2014 Acme's web server, in scope and authorized for active testing. Time to find out what it's running.",
+      "A host has 65,535 TCP ports. Each open one is a service, and a service is a potential foothold. Map them, then identify the exact version of what answers. Versions are gold: they tell you what's outdated and exploitable."
     ]},
   cards:[
-    {i:"ports",h:"Ports are numbered doors",
-     html:`<p>A server runs many services, each listening on a numbered <b>port</b>. Some you'll meet constantly:</p>
-     <ul><li><span class="cmdtag">21</span> FTP · <span class="cmdtag">22</span> SSH · <span class="cmdtag">23</span> Telnet</li><li><span class="cmdtag">25</span> SMTP (mail) · <span class="cmdtag">53</span> DNS</li><li><span class="cmdtag">80</span> HTTP · <span class="cmdtag">443</span> HTTPS</li><li><span class="cmdtag">3306</span> MySQL · <span class="cmdtag">3389</span> RDP</li></ul>`},
     {i:"state",h:"Open, closed, filtered",
-     html:`<p>A scan reports each port's state. <b>Open</b> = a service is listening (your target). <b>Closed</b> = reachable but nothing's listening. <b>Filtered</b> = a firewall is dropping your probes, so the scanner can't tell.</p>
-     <p class="muted">nmap works by sending crafted TCP packets and reading the responses — the same handshake your browser uses, bent to a different purpose.</p>`},
-    {i:"nmap",h:"nmap — the scanner you'll live in",
-     html:`<p>Plain <span class="cmdtag">nmap 10.10.14.20</span> scans the common ports and lists what's open. The flags are where the power is:</p>
-     <ul><li><span class="cmdtag">-p 22,80</span> scan specific ports (<span class="cmdtag">-p-</span> = all 65535)</li><li><span class="cmdtag">-sV</span> probe each service for its <b>version</b></li><li><span class="cmdtag">-sC</span> run default enumeration scripts</li><li><span class="cmdtag">-A</span> aggressive: version + scripts + OS detection</li></ul>
-     <div class="tip"><b>Why versions matter</b><span>"Apache 2.4.41" or "vsftpd 3.0.3" lets you search for known vulnerabilities for that exact build. Enumeration is just scanning that keeps asking "and what exactly is this?"</span></div>`}
+     html:`<p>A scan reports each port's state. <b>Open</b> = a service is listening (your target). <b>Closed</b> = reachable but nothing's there. <b>Filtered</b> = a firewall is dropping your probes, so the scanner can't tell.</p>`},
+    {i:"nmap",h:"nmap \u2014 the scanner you'll live in",
+     html:`<p>Plain <span class="cmdtag">nmap 10.10.14.20</span> scans common ports. The flags are the power:</p>
+     <ul><li><span class="cmdtag">-p 22,80</span> specific ports (<span class="cmdtag">-p-</span> = all 65535)</li><li><span class="cmdtag">-sV</span> probe each service's <b>version</b></li><li><span class="cmdtag">-sC</span> run default enumeration scripts</li><li><span class="cmdtag">-A</span> aggressive: version + scripts + OS</li></ul>`},
+    {i:"why",h:"Why versions matter",
+     html:`<div class="tip"><b>The whole point</b><span>"Apache 2.4.41" or "vsftpd 2.3.4" lets you search for known vulnerabilities for that exact build. Enumeration is scanning that keeps asking "and what exactly is this?"</span></div>`}
   ],
   shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({})})})},
     tools:{
       nmap:(argv)=>{
         const target=argv.find(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x)||(!x.startsWith("-")&&/[a-z]/.test(x)&&x.includes(".")));
-        if(!target)return[{t:"nmap: no target specified. Try: nmap 10.10.14.20",c:"red"}];
+        if(!target)return[{t:"nmap: no target. Try: nmap 10.10.14.20",c:"red"}];
         const sV=argv.includes("-sV")||argv.includes("-A");
         const sC=argv.includes("-sC")||argv.includes("-A");
         const pIdx=argv.indexOf("-p");let ports=null;if(pIdx>=0&&argv[pIdx+1])ports=argv[pIdx+1];if(argv.includes("-p-"))ports="ALL";
@@ -469,54 +721,105 @@ const MISSIONS = [
           ports==="ALL"?"Not shown: 65532 closed tcp ports (reset)":"Not shown: 997 closed tcp ports (reset)",""];
         out.push({t:"PORT   STATE SERVICE"+(sV?" VERSION":""),c:"white"});
         rows.forEach(r=>{out.push({t:r.port.padEnd(7)+"open  "+r.svc.padEnd(sV?8:0)+(sV?r.ver:""),c:"green"});});
-        if(sC){out.push("",{t:"| http-title: Acme Corp — Internal Portal",c:"cyan"},{t:"| http-robots.txt: 2 disallowed entries: /admin /backup",c:"cyan"});}
+        if(sC){out.push("",{t:"| http-title: Acme Corp \u2014 Internal Portal",c:"cyan"},{t:"| http-robots.txt: 2 disallowed entries: /admin /backup",c:"cyan"});}
         out.push("",{t:"Nmap done: 1 IP address (1 host up) scanned in "+(sV?"6.42":"1.73")+" seconds",c:"dim"});
         return out;}
     }},
   tasks:[
-    {id:"t2a",p:"Run a basic scan of 10.10.14.20 to see which ports are open.",ans:"nmap 10.10.14.20",hint:"nmap followed by the target IP.",
+    {id:"t6a",p:"Run a basic scan of 10.10.14.20 to see open ports.",ans:"nmap 10.10.14.20",hint:"nmap <target IP>",
       ok:(a)=>a.cmd==="nmap"&&a.args.some(x=>/10\.10\.14\.20/.test(x))&&!/-sV|-A/.test(a.raw)},
-    {id:"t2b",p:"Re-scan with service/version detection enabled.",ans:"nmap -sV 10.10.14.20",hint:"Add the -sV flag (or -A) to probe service versions.",
+    {id:"t6b",p:"Re-scan with service/version detection.",ans:"nmap -sV 10.10.14.20",hint:"Add -sV (or -A).",
       ok:(a)=>a.cmd==="nmap"&&/(-sV|-A)/.test(a.raw)&&a.args.some(x=>/10\.10\.14\.20/.test(x))},
-    {id:"t2c",p:"Scan only ports 22 and 80, with versions.",ans:"nmap -sV -p 22,80 10.10.14.20",hint:"Combine -sV with -p 22,80 and the target.",
+    {id:"t6c",p:"Scan only ports 22 and 80, with versions.",ans:"nmap -sV -p 22,80 10.10.14.20",hint:"Combine -sV with -p 22,80.",
       ok:(a)=>a.cmd==="nmap"&&/-p/.test(a.raw)&&/22/.test(a.raw)&&/80/.test(a.raw)}
   ],
   quiz:[
     {q:"Which port does SSH listen on by default?",
      opts:["21","22","80","443"],a:1,
-     e:"SSH is 22. (21 is FTP, 80 is HTTP, 443 is HTTPS.)"},
-    {q:"A port reports as 'filtered'. What does that usually mean?",
-     opts:["A service is definitely running","The port is closed and empty","A firewall is dropping the probes, so the state is unknown","The host is offline"],a:2,
-     e:"Filtered means something — usually a firewall — is silently dropping packets, so nmap can't confirm open or closed."},
+     e:"SSH is 22. (21 FTP, 80 HTTP, 443 HTTPS.)"},
+    {q:"A port reports 'filtered'. What does that usually mean?",
+     opts:["A service is definitely running","The port is closed and empty","A firewall is dropping probes, so the state is unknown","The host is offline"],a:2,
+     e:"Filtered means something \u2014 usually a firewall \u2014 is silently dropping packets, so nmap can't confirm open or closed."},
     {q:"Why add -sV to a scan?",
-     opts:["To scan faster","To detect the version of each listening service","To hide from the target","To scan more hosts"],a:1,
-     e:"-sV fingerprints each service's software and version — essential for matching a host to known vulnerabilities."}
+     opts:["To scan faster","To detect each service's version","To hide from the target","To scan more hosts"],a:1,
+     e:"-sV fingerprints each service's software and version \u2014 essential for matching a host to known vulnerabilities."}
   ]
 },
 
-/* ---------------- 3: Web ---------------- */
 {
-  id:"m3", num:"03", code:"WEB", est:"12 min",
-  title:"Walk the web server",
-  sub:"Port 80 is open. Web apps are the most common way in — so you learn to read HTTP, find hidden paths, and pick up what people leave lying around.",
-  tags:["HTTP","curl","gobuster","enumeration"],
-  brief:{from:"// target 10.10.14.20:80 — Acme internal portal",
+  id:"cap2", track:"net", type:"capstone", num:"C2", code:"OPEN PORTS", est:"~8 min",
+  title:"Capstone: Open Ports",
+  sub:"A host at 10.10.14.40 is in scope. One of its services is hiding in a strange place. Scan it, find the odd one out, and make it talk.",
+  tags:["capstone","nmap","netcat"],
+  reward:50,
+  brief:{from:"// solo challenge \u2014 10.10.14.40",
     lines:[
-      "The scan found Apache on port 80. Web servers almost always hide more than the home page shows — forgotten admin panels, backups, config files.",
+      "Three services are listening on 10.10.14.40. Two are boring. One sits on a high, unusual port and wasn't meant to be found.",
+      "Use the networking track: scan the host, notice the port that doesn't belong, then connect to it and read what it says. The flag is in the banner."
+    ]},
+  objective:"Find the unusual service on 10.10.14.40 and read its banner. Submit the FOOTHOLD{...} flag it hands you.",
+  flag:"FOOTHOLD{odd_ports_talk}",
+  hints:[
+    "A plain scan (nmap 10.10.14.40) lists the open ports. Two are household names; one is a big, weird number.",
+    "That odd port is 31337. A version scan won't name it \u2014 you have to connect and look.",
+    "Grab its banner: nc 10.10.14.40 31337. The flag is printed right there."
+  ],
+  debrief:[
+    "Attackers love services parked on non-standard ports precisely because people forget them. A scan that only checks the top 1000 ports can miss them \u2014 which is why -p- (all ports) exists.",
+    "Defensive takeaway: inventory every listening service, close what you don't need, and don't rely on an odd port number as 'security through obscurity'."
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({"scope.txt":F("Authorized target: 10.10.14.40 (single host). Active scanning OK.")})})})},
+    tools:{
+      nmap:(argv)=>{
+        if(!argv.some(x=>/10\.10\.14\.40/.test(x)))return[{t:"This challenge's target is 10.10.14.40.",c:"dim"}];
+        const sV=argv.includes("-sV")||argv.includes("-A");
+        const out=[{t:"Starting Nmap 7.94 ( https://nmap.org )",c:"dim"},"Nmap scan report for 10.10.14.40","Host is up (0.012s latency).","",
+          {t:"PORT      STATE SERVICE"+(sV?" VERSION":""),c:"white"},
+          {t:"22/tcp    open  ssh"+(sV?"     OpenSSH 8.9p1":""),c:"green"},
+          {t:"80/tcp    open  http"+(sV?"    nginx 1.24.0":""),c:"green"},
+          {t:"31337/tcp open  "+(sV?"unknown":"Elite?"),c:"green"},""];
+        if(sV)out.push({t:"31337/tcp: service did not match known fingerprints \u2014 connect to it manually.",c:"cyan"});
+        out.push({t:"Nmap done: 1 IP address (1 host up) scanned.",c:"dim"});
+        return out;
+      },
+      nc:(argv)=>{
+        const ip=argv.find(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x));
+        const port=argv.find(x=>/^\d{1,5}$/.test(x));
+        if(!ip||!port)return[{t:"usage: nc <host> <port>",c:"red"}];
+        if(port==="31337")return[{t:"220 vault-svc 0.9 \u2014 authorized access only",c:"green"},{t:"flag: FOOTHOLD{odd_ports_talk}",c:"white"}];
+        if(port==="22")return[{t:"SSH-2.0-OpenSSH_8.9p1",c:"green"}];
+        if(port==="80")return[{t:"(HTTP \u2014 stays quiet until you send a request)",c:"dim"}];
+        return[{t:"(connection to "+ip+":"+port+" \u2014 nothing listening)",c:"dim"}];
+      },
+      netcat:(argv,shell)=>shell.tools.nc(argv,shell)
+    }}
+},
+
+/* ===== TRACK 3 — BREAKING IN ================================= */
+
+{
+  id:"bk1", track:"breakin", type:"module", num:"07", code:"WEB", est:"12 min",
+  title:"Walk the web server",
+  sub:"Port 80 is open. Web apps are the most common way in \u2014 so you learn to read HTTP, find hidden paths, and pick up what people leave lying around.",
+  tags:["HTTP","curl","gobuster","enumeration"],
+  brief:{from:"// target 10.10.14.20:80 \u2014 Acme internal portal",
+    lines:[
+      "The scan found Apache on port 80. Web servers almost always hide more than the home page shows \u2014 forgotten admin panels, backups, config files.",
       "You'll inspect the HTTP responses, read the files the site tells robots to avoid, then brute-force the directory structure to find what isn't linked anywhere. Something careless is waiting in a backup folder."
     ]},
   cards:[
     {i:"http",h:"HTTP is a request and a response",
      html:`<p>Your browser sends a <b>request</b> (<span class="cmdtag">GET /</span>); the server sends a <b>response</b> with a status code:</p>
-     <ul><li><span class="cmdtag">200</span> OK · <span class="cmdtag">301/302</span> redirect</li><li><span class="cmdtag">401/403</span> unauthorized / forbidden (something's there!)</li><li><span class="cmdtag">404</span> not found · <span class="cmdtag">500</span> server error</li></ul>
-     <p class="muted">A <span class="cmdtag">403</span> is interesting — the path exists but you're blocked. A <span class="cmdtag">404</span> means nothing's there.</p>`},
-    {i:"curl",h:"curl — fetch anything by hand",
-     html:`<p><span class="cmdtag">curl http://10.10.14.20</span> downloads a page's raw content. Add <span class="cmdtag">-I</span> to see only the response <b>headers</b> — the <span class="cmdtag">Server:</span> header often leaks the exact software and version.</p>
-     <p>Always read <span class="cmdtag">/robots.txt</span>: it tells search engines which paths to skip, which conveniently lists the paths someone wanted hidden.</p>`},
+     <ul><li><span class="cmdtag">200</span> OK &middot; <span class="cmdtag">301/302</span> redirect</li><li><span class="cmdtag">401/403</span> unauthorized / forbidden (something's there!)</li><li><span class="cmdtag">404</span> not found &middot; <span class="cmdtag">500</span> server error</li></ul>
+     <p class="muted">A <span class="cmdtag">403</span> is interesting \u2014 the path exists but you're blocked. A <span class="cmdtag">404</span> means nothing's there.</p>`},
+    {i:"curl",h:"curl \u2014 fetch anything by hand",
+     html:`<p><span class="cmdtag">curl http://10.10.14.20</span> downloads a page's raw content. Add <span class="cmdtag">-I</span> for headers only \u2014 the <span class="cmdtag">Server:</span> header often leaks the exact software.</p>
+     <p>Always read <span class="cmdtag">/robots.txt</span>: it lists the paths someone wanted hidden from search engines.</p>`},
     {i:"gobuster",h:"Directory brute-forcing",
-     html:`<p>Most pages aren't linked from anywhere. <span class="cmdtag">gobuster</span> takes a <b>wordlist</b> of common names and asks the server about each one, reporting which exist:</p>
+     html:`<p>Most pages aren't linked anywhere. <span class="cmdtag">gobuster</span> takes a <b>wordlist</b> and asks the server about each name, reporting which exist:</p>
      <p><span class="cmdtag">gobuster dir -u http://10.10.14.20 -w wordlist.txt</span></p>
-     <ul><li><span class="cmdtag">dir</span> = directory-brute mode</li><li><span class="cmdtag">-u</span> = target URL</li><li><span class="cmdtag">-w</span> = wordlist of paths to try</li></ul>
+     <ul><li><span class="cmdtag">dir</span> directory-brute mode</li><li><span class="cmdtag">-u</span> target URL &middot; <span class="cmdtag">-w</span> wordlist</li></ul>
      <div class="tip"><b>Mindset</b><span>This is enumeration again: methodically ask "does this exist?" thousands of times. Patience beats cleverness.</span></div>`}
   ],
   shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
@@ -530,10 +833,10 @@ const MISSIONS = [
         const headers=["HTTP/1.1 200 OK","Date: Thu, 17 Dec 2026 10:40:11 GMT","Server: Apache/2.4.41 (Ubuntu)","Content-Type: text/html; charset=UTF-8"];
         if(/robots\.txt/.test(path))return ["User-agent: *","Disallow: /admin","Disallow: /backup"];
         if(/\/backup\/?$/.test(path))return [{t:"<html><head><title>Index of /backup</title></head><body>",c:"white"},'<h1>Index of /backup</h1>',' <a href="creds.bak">creds.bak</a>   17-Dec-2026 09:02   64',' <a href="site.tar.gz">site.tar.gz</a>  12-Nov-2026 14:20   2.1M',"</body></html>"];
-        if(/creds\.bak/.test(path))return [{t:"# DB restore notes — do not commit",c:"dim"},"# portal admin login:","admin:S3cur3Acme!2026",{t:"# rotate after migration (we didn't)",c:"dim"}];
-        if(/\/admin\/?$/.test(path)){if(headOnly)return ["HTTP/1.1 302 Found","Server: Apache/2.4.41 (Ubuntu)","Location: /admin/login"];return ["<html><body><h1>Acme Portal — Admin Login</h1>",'<form method=post action=/admin/login><input name=user><input name=pass type=password></form>',"</body></html>"];}
+        if(/creds\.bak/.test(path))return [{t:"# DB restore notes \u2014 do not commit",c:"dim"},"# portal admin login:","admin:S3cur3Acme!2026",{t:"# rotate after migration (we didn't)",c:"dim"}];
+        if(/\/admin\/?$/.test(path)){if(headOnly)return ["HTTP/1.1 302 Found","Server: Apache/2.4.41 (Ubuntu)","Location: /admin/login"];return ["<html><body><h1>Acme Portal \u2014 Admin Login</h1>",'<form method=post action=/admin/login><input name=user><input name=pass type=password></form>',"</body></html>"];}
         if(headOnly)return headers;
-        return [{t:"<!DOCTYPE html>",c:"white"},"<html><head><title>Acme Corp — Internal Portal</title></head>","<body><h1>Welcome to the Acme internal portal</h1>","<p>Staff only. <a href=/admin>Admin</a></p>","</body></html>"];
+        return [{t:"<!DOCTYPE html>",c:"white"},"<html><head><title>Acme Corp \u2014 Internal Portal</title></head>","<body><h1>Welcome to the Acme internal portal</h1>","<p>Staff only. <a href=/admin>Admin</a></p>","</body></html>"];
       },
       gobuster:(argv)=>{
         if(argv[0]!=="dir")return[{t:"gobuster: specify a mode. Try: gobuster dir -u http://10.10.14.20 -w <wordlist>",c:"red"}];
@@ -541,7 +844,7 @@ const MISSIONS = [
         const w=argv[argv.indexOf("-w")+1]||"(none)";
         if(u==="(none)")return[{t:"gobuster dir: -u <url> is required",c:"red"}];
         return[{t:"===============================================================",c:"dim"},{t:"Gobuster v3.6",c:"white"},
-          {t:"[+] Url:        "+u,c:"dim"},{t:"[+] Method:     GET",c:"dim"},{t:"[+] Wordlist:   "+w,c:"dim"},{t:"[+] Status codes: 200,204,301,302,307,401,403",c:"dim"},
+          {t:"[+] Url:        "+u,c:"dim"},{t:"[+] Wordlist:   "+w,c:"dim"},
           {t:"===============================================================",c:"dim"},
           {t:"/index.html           (Status: 200) [Size: 178]",c:"green"},
           {t:"/admin                (Status: 301) [--> /admin/]",c:"green"},
@@ -551,60 +854,55 @@ const MISSIONS = [
       }
     }},
   tasks:[
-    {id:"t3a",p:"Fetch the HTTP response headers from the web server.",ans:"curl -I http://10.10.14.20",hint:"curl with the -I flag shows headers only. Target http://10.10.14.20",
+    {id:"t7a",p:"Fetch the HTTP response headers from the web server.",ans:"curl -I http://10.10.14.20",hint:"curl -I http://10.10.14.20",
       ok:(a)=>a.cmd==="curl"&&/-I|--head/.test(a.raw)&&/10\.10\.14\.20/.test(a.raw)},
-    {id:"t3b",p:"Read the site's robots.txt file.",ans:"curl http://10.10.14.20/robots.txt",hint:"curl the URL ending in /robots.txt",
+    {id:"t7b",p:"Read the site's robots.txt file.",ans:"curl http://10.10.14.20/robots.txt",hint:"curl the URL ending in /robots.txt",
       ok:(a)=>a.cmd==="curl"&&/robots\.txt/.test(a.raw)},
-    {id:"t3c",p:"Brute-force the directories with gobuster.",ans:"gobuster dir -u http://10.10.14.20 -w /usr/share/wordlists/common.txt",hint:"gobuster dir -u <url> -w <wordlist>. Any wordlist path works in the lab.",
+    {id:"t7c",p:"Brute-force the directories with gobuster.",ans:"gobuster dir -u http://10.10.14.20 -w /usr/share/wordlists/common.txt",hint:"gobuster dir -u <url> -w <wordlist>",
       ok:(a)=>a.cmd==="gobuster"&&a.args[0]==="dir"&&/-u/.test(a.raw)&&/10\.10\.14\.20/.test(a.raw)},
-    {id:"t3d",p:"Read the creds.bak file hiding in the /backup directory.",ans:"curl http://10.10.14.20/backup/creds.bak",hint:"curl the full path: http://10.10.14.20/backup/creds.bak",
+    {id:"t7d",p:"Read the creds.bak file hiding in /backup.",ans:"curl http://10.10.14.20/backup/creds.bak",hint:"curl http://10.10.14.20/backup/creds.bak",
       ok:(a)=>a.cmd==="curl"&&/backup\/creds\.bak/.test(a.raw)}
   ],
   quiz:[
     {q:"A path returns HTTP 403. What's the most useful read?",
-     opts:["Nothing is there — move on","The resource exists but you're forbidden — worth probing","The server crashed","You're successfully logged in"],a:1,
-     e:"403 Forbidden means the resource exists but access is denied. That's a signpost worth investigating, unlike a 404."},
+     opts:["Nothing is there \u2014 move on","The resource exists but you're forbidden \u2014 worth probing","The server crashed","You're logged in"],a:1,
+     e:"403 Forbidden means the resource exists but access is denied \u2014 a signpost, unlike a 404."},
     {q:"Why read /robots.txt on a target?",
-     opts:["It blocks your scanner","It lists paths the owner told crawlers to avoid — often the sensitive ones","It contains the admin password","It speeds up curl"],a:1,
-     e:"robots.txt advertises exactly which directories someone wanted kept out of search results — a free map to interesting paths."},
+     opts:["It blocks your scanner","It lists paths the owner told crawlers to avoid \u2014 often the sensitive ones","It holds the admin password","It speeds up curl"],a:1,
+     e:"robots.txt advertises exactly which directories someone wanted kept out of search \u2014 a free map."},
     {q:"What does gobuster's -w flag provide?",
-     opts:["The target web address","The wordlist of names to try","The number of threads","The output file"],a:1,
-     e:"-w points to the wordlist; gobuster requests each entry against the -u URL and reports which exist."}
+     opts:["The target URL","The wordlist of names to try","The thread count","The output file"],a:1,
+     e:"-w points to the wordlist; gobuster requests each entry against -u and reports which exist."}
   ]
 },
 
-/* ---------------- 4: Access ---------------- */
 {
-  id:"m4", num:"04", code:"ACCESS", est:"11 min",
+  id:"bk2", track:"breakin", type:"module", num:"08", code:"ACCESS", est:"11 min",
   title:"Get your foothold",
-  sub:"You found credentials in a careless backup. Now you learn how access really happens — weak passwords, reused secrets, and logging in like you belong.",
+  sub:"You found credentials in a careless backup. Now you learn how access really happens \u2014 weak passwords, reused secrets, and logging in like you belong.",
   tags:["credentials","hydra","ssh","auth"],
-  brief:{from:"// loot from module 03 — /backup/creds.bak",
+  brief:{from:"// loot from the web module \u2014 /backup/creds.bak",
     lines:[
-      "The backup folder handed you a line: admin:S3cur3Acme!2026. In the real world, most breaches don't start with a flashy exploit — they start with a valid login. Stolen, reused, guessed, or left in a file exactly like this one.",
-      "You'll confirm the credential works, understand how attackers test logins at scale (and why that's dangerous), then use SSH to open a shell on the box as the admin user."
+      "The backup folder handed you a line: admin:S3cur3Acme!2026. Most breaches don't start with a flashy exploit \u2014 they start with a valid login. Stolen, reused, guessed, or left in a file exactly like this one.",
+      "You'll confirm the credential works, understand how attackers test logins at scale, then use SSH to open a shell on the box as the admin user."
     ]},
   cards:[
     {i:"creds",h:"Credentials beat exploits",
-     html:`<p>The quietest way in is the front door with a real key. Attackers get keys from: <b>default</b> passwords never changed, <b>weak</b> passwords that are guessable, <b>reused</b> passwords leaked from another breach, and <b>exposed</b> secrets left in code, backups, or configs — like the one you just found.</p>
+     html:`<p>The quietest way in is the front door with a real key. Attackers get keys from: <b>default</b> passwords never changed, <b>weak</b> ones that are guessable, <b>reused</b> ones leaked elsewhere, and <b>exposed</b> secrets left in code or backups \u2014 like the one you just found.</p>
      <div class="tip"><b>Defender's lesson</b><span>This is why MFA, password managers, and secret-scanning exist. A password in a backup file is a breach waiting to happen.</span></div>`},
     {i:"spray",h:"Brute force vs password spraying",
-     html:`<p><b>Brute force</b> throws many passwords at one account — fast, but it trips account lockouts and screams in the logs. <b>Password spraying</b> tries one common password across many accounts, staying under lockout thresholds. Both are loud and should only ever run against authorized targets.</p>`},
-    {i:"hydra",h:"hydra — testing logins",
-     html:`<p>In an authorized test, <span class="cmdtag">hydra</span> automates login attempts against a service:</p>
-     <p><span class="cmdtag">hydra -l admin -P wordlist.txt ssh://10.10.14.20</span></p>
-     <ul><li><span class="cmdtag">-l</span> single username (<span class="cmdtag">-L</span> for a list)</li><li><span class="cmdtag">-P</span> a password wordlist (<span class="cmdtag">-p</span> for one password)</li><li>the <span class="cmdtag">ssh://</span> part names the service and target</li></ul>`},
-    {i:"ssh",h:"SSH — your remote shell",
-     html:`<p>With a valid credential, <span class="cmdtag">ssh admin@10.10.14.20</span> opens an interactive shell on the target. You're now <i>on</i> the machine, as that user — a genuine foothold. From here, everything you learned in Module 00 applies, on their box.</p>`}
+     html:`<p><b>Brute force</b> throws many passwords at one account \u2014 fast, but it trips lockouts and screams in the logs. <b>Password spraying</b> tries one common password across many accounts, staying under lockout thresholds. Both are loud and only ever for authorized targets.</p>`},
+    {i:"hydra",h:"hydra and ssh",
+     html:`<p>In an authorized test, <span class="cmdtag">hydra</span> automates login attempts: <span class="cmdtag">hydra -l admin -P wordlist.txt ssh://10.10.14.20</span> (<span class="cmdtag">-l</span> user, <span class="cmdtag">-P</span> password list).</p>
+     <p>With a valid credential, <span class="cmdtag">ssh admin@10.10.14.20</span> opens a shell on the target \u2014 a genuine foothold. From here, everything from the Linux track applies, on their box.</p>`}
   ],
   shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({"creds.bak":F("admin:S3cur3Acme!2026"),"rockyou.txt":F("123456\npassword\nadmin\nS3cur3Acme!2026\nletmein")})})})},
     tools:{
       hydra:(argv)=>{
         const user=argv[argv.indexOf("-l")+1];
-        const list=argv.indexOf("-P")>=0;
         const svc=argv.find(x=>/ssh:\/\//.test(x));
-        if(!svc)return[{t:"hydra: specify service, e.g. ssh://10.10.14.20",c:"red"}];
+        if(!svc)return[{t:"hydra: specify a service, e.g. ssh://10.10.14.20",c:"red"}];
         if(!user)return[{t:"hydra: give a username with -l admin",c:"red"}];
         return[{t:"Hydra v9.5 (c) 2024 by van Hauser/THC - for legal purposes only",c:"dim"},
           {t:"[DATA] attacking ssh://10.10.14.20:22/",c:"dim"},
@@ -618,128 +916,51 @@ const MISSIONS = [
         shell._connected={user:user,host:"acme-web"};
         return[tgt.includes("@")?user+"@10.10.14.20's password: "+"*".repeat(13):"",
           {t:"Welcome to Ubuntu 20.04.6 LTS (GNU/Linux 5.4.0 x86_64)",c:"white"},
-          {t:" * Documentation:  https://help.ubuntu.com",c:"dim"},"Last login: Thu Dec 17 09:51:22 2026 from 10.10.14.9",
-          {t:"You're in. The prompt below is now "+user+"@acme-web — you have a foothold.",c:"green"},
-          {t:"(Lab note: explore with id, ls, cat — then head to Module 05.)",c:"cyan"}];
+          "Last login: Thu Dec 17 09:51:22 2026 from 10.10.14.9",
+          {t:"You're in. The prompt below is now "+user+"@acme-web \u2014 you have a foothold.",c:"green"},
+          {t:"(Explore with id, ls, cat \u2014 then head to the After Access track.)",c:"cyan"}];
       }
     }},
   tasks:[
-    {id:"t4a",p:"Read the creds.bak file you recovered.",ans:"cat creds.bak",hint:"cat the file name you looted in the last mission.",
+    {id:"t8a",p:"Read the creds.bak file you recovered.",ans:"cat creds.bak",hint:"cat the looted file name.",
       ok:(a)=>a.cmd==="cat"&&a.args.some(x=>/creds\.bak/.test(x))},
-    {id:"t4b",p:"Use hydra to confirm the admin login over SSH.",ans:"hydra -l admin -P rockyou.txt ssh://10.10.14.20",hint:"hydra -l admin -P <wordlist> ssh://10.10.14.20",
+    {id:"t8b",p:"Use hydra to confirm the admin login over SSH.",ans:"hydra -l admin -P rockyou.txt ssh://10.10.14.20",hint:"hydra -l admin -P <wordlist> ssh://10.10.14.20",
       ok:(a)=>a.cmd==="hydra"&&/-l\s+\w+/.test(a.raw)&&/ssh:\/\//.test(a.raw)},
-    {id:"t4c",p:"SSH into the target as the admin user to get your shell.",ans:"ssh admin@10.10.14.20",hint:"ssh admin@10.10.14.20",
-      ok:(a)=>a.cmd==="ssh"&&/admin@10\.10\.14\.20|10\.10\.14\.20/.test(a.raw)}
+    {id:"t8c",p:"SSH into the target as admin to get your shell.",ans:"ssh admin@10.10.14.20",hint:"ssh admin@10.10.14.20",
+      ok:(a)=>a.cmd==="ssh"&&/10\.10\.14\.20/.test(a.raw)}
   ],
   quiz:[
-    {q:"Which statement best reflects how real-world breaches most often begin?",
-     opts:["A zero-day exploit no one has seen","A valid credential — guessed, reused, or exposed","Physically stealing a server","Cutting the network cable"],a:1,
-     e:"Valid-credential abuse (phishing, reuse, leaked secrets) is consistently among the top initial-access methods. Flashy exploits are the exception, not the rule."},
+    {q:"How do real-world breaches most often begin?",
+     opts:["A zero-day no one has seen","A valid credential \u2014 guessed, reused, or exposed","Physically stealing a server","Cutting the network cable"],a:1,
+     e:"Valid-credential abuse (phishing, reuse, leaked secrets) is consistently a top initial-access method."},
     {q:"What makes password spraying different from brute force?",
      opts:["It tries one common password across many accounts to dodge lockouts","It only works on Windows","It needs no wordlist","It's always undetectable"],a:0,
-     e:"Spraying = one password, many accounts (stays under per-account lockout limits). Brute force = many passwords, one account (trips lockouts fast)."},
-    {q:"In hydra, what does the -P flag supply?",
-     opts:["A single password","A password wordlist to try","The protocol","The port"],a:1,
-     e:"-P takes a file of passwords. Lowercase -p would be a single password; -L/-l do the same for usernames."}
+     e:"Spraying = one password, many accounts. Brute force = many passwords, one account (trips lockouts)."},
+    {q:"In hydra, what does -P supply?",
+     opts:["A single password","A password wordlist","The protocol","The port"],a:1,
+     e:"-P takes a file of passwords. Lowercase -p is a single password; -L/-l do the same for usernames."}
   ]
 },
 
-/* ---------------- 5: Privesc ---------------- */
 {
-  id:"m5", num:"05", code:"ROOT", est:"13 min",
-  title:"Climb to root",
-  sub:"You're on the box as a limited user. Privilege escalation turns that foothold into full control — then you document everything and leave it as you found it.",
-  tags:["privesc","sudo","SUID","reporting"],
-  brief:{from:"// shell as admin@acme-web — goal: root",
-    lines:[
-      "You have a shell, but admin is an ordinary user. The crown is root (uid 0) — total control of the machine. Privilege escalation is the art of finding the one misconfiguration that lets a normal user become root.",
-      "You'll enumerate your own privileges, spot a dangerous sudo rule, and abuse an allowed binary to spawn a root shell. Then — the part that pays the bills — you write it up and restore the system. An engagement isn't done until the report is."
-    ]},
-  cards:[
-    {i:"who",h:"First, know thyself",
-     html:`<p>Before escalating, map your own position:</p>
-     <ul><li><span class="cmdtag">id</span> — your user id and groups (uid 0 = root)</li><li><span class="cmdtag">whoami</span> — your username</li><li><span class="cmdtag">sudo -l</span> — what you're allowed to run <i>as another user</i>, often root</li></ul>
-     <p class="muted">That last one is the single highest-value check on a Linux box.</p>`},
-    {i:"vectors",h:"Where root hides",
-     html:`<p>Common escalation paths a pentester checks:</p>
-     <ul><li><b>sudo rules</b> — a binary you can run as root without a password</li><li><b>SUID binaries</b> — programs that run as their owner; find them with <span class="cmdtag">find / -perm -4000 2>/dev/null</span></li><li><b>cron jobs</b> running as root that you can edit</li><li><b>weak file permissions</b> on sensitive files</li><li>a vulnerable <b>kernel</b> version</li></ul>`},
-    {i:"gtfo",h:"GTFOBins — turning tools into weapons",
-     html:`<p>Many ordinary binaries can spawn a shell. If <span class="cmdtag">sudo -l</span> says you may run, say, <span class="cmdtag">find</span> as root, then <span class="cmdtag">sudo find . -exec /bin/sh \\; -quit</span> gives you a <b>root shell</b> — because that child shell inherits root. The project <b>GTFOBins</b> catalogs these tricks per binary.</p>
-     <div class="tip"><b>The lesson for defenders</b><span>"NOPASSWD" on a flexible binary like find, vim, or awk is effectively handing out root. Least privilege is the whole game.</span></div>`},
-    {i:"report",h:"The work isn't the hack — it's the report",
-     html:`<p>A professional engagement delivers a <b>report</b>: what you found, how you exploited it, the business impact, and clear remediation steps. You restore anything you changed, remove any tooling you dropped, and verify the client can reproduce your findings. Quiet, documented, reversible.</p>`}
-  ],
-  shell:{user:"admin",host:"acme-web",cwd:"/home/admin",
-    fs:{"/":D({home:D({admin:D({"notes.txt":F("reminder: ops left me a sudo rule for find during the migration...\nnever got cleaned up."),"user.flag":F("FOOTHOLD{low_priv_user_access}")})}),root:D({"root.flag":F("FOOTHOLD{privilege_escalation_complete}")}),etc:D({"passwd":F("root:x:0:0:root:/root:/bin/bash\nadmin:x:1001:1001::/home/admin:/bin/bash\nsvc-deploy:x:1002:1002::/home/svc-deploy:/usr/sbin/nologin")})})},
-    tools:{
-      "sudo":(argv,shell)=>{
-        if(argv[0]==="-l"||argv.includes("-l")){
-          return["Matching Defaults entries for admin on acme-web:","    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin","",
-            "User admin may run the following commands on acme-web:",{t:"    (root) NOPASSWD: /usr/bin/find",c:"green"}];
-        }
-        const cmd=argv[0];
-        if(cmd==="find"&&/-exec/.test(argv.join(" "))&&/\/bin\/(sh|bash)/.test(argv.join(" "))){
-          shell._root=true;
-          return[{t:"# whoami says it all — you spawned a shell as root via the sudo find rule.",c:"green"},
-            {t:"# You are now uid=0(root). Try: id   then   cat /root/root.flag",c:"cyan"}];
-        }
-        if(cmd==="find")return[{t:"sudo find ran as root, but spawned no shell. Hint: find . -exec /bin/sh \\; -quit",c:"dim"}];
-        return[{t:"Sorry, user admin is not allowed to execute '"+(cmd||"")+"' as root on acme-web.",c:"red"},{t:"(Check what you CAN run: sudo -l)",c:"dim"}];
-      },
-      find:(argv)=>{
-        const perm=argv.includes("-perm");
-        if(perm&&argv.some(x=>/4000/.test(x))){
-          return["/usr/bin/find","/usr/bin/passwd","/usr/bin/sudo","/usr/bin/mount","/usr/bin/newgrp","/usr/bin/chsh"];
-        }
-        return[{t:"find: searching... (tip for SUID hunting: find / -perm -4000 2>/dev/null)",c:"dim"}];
-      }
-    }},
-  tasks:[
-    {id:"t5a",p:"Check your current user and groups.",ans:"id",hint:"Two letters: id.",
-      ok:(a)=>a.cmd==="id"},
-    {id:"t5b",p:"List what you're allowed to run as root.",ans:"sudo -l",hint:"sudo -l shows your sudo privileges. This is the key check.",
-      ok:(a)=>a.cmd==="sudo"&&/-l/.test(a.raw)},
-    {id:"t5c",p:"Abuse the sudo find rule to spawn a root shell.",ans:"sudo find . -exec /bin/sh \\; -quit",hint:"sudo find . -exec /bin/sh \\; -quit  — the -exec runs a shell as root.",
-      ok:(a)=>a.cmd==="sudo"&&a.args[0]==="find"&&/-exec/.test(a.raw)&&/\/bin\/(sh|bash)/.test(a.raw)},
-    {id:"t5d",p:"Read the root flag at /root/root.flag.",ans:"cat /root/root.flag",hint:"Once you're root: cat /root/root.flag",
-      ok:(a)=>a.cmd==="cat"&&a.args.some(x=>/root\.flag/.test(x))}
-  ],
-  quiz:[
-    {q:"What single command most quickly reveals a likely privilege-escalation path on Linux?",
-     opts:["ls -la","sudo -l","pwd","cd /root"],a:1,
-     e:"sudo -l lists exactly what you may run as another user (often root) — frequently the fastest route to escalation."},
-    {q:"A sudo rule lets you run /usr/bin/find as root with NOPASSWD. Why is that dangerous?",
-     opts:["find can't do anything harmful","find can execute other programs (-exec), so it can spawn a root shell","It only lets you search files","It logs you out"],a:1,
-     e:"find's -exec can launch any program — including /bin/sh — as root. GTFOBins catalogs this and many similar abuses."},
-    {q:"When is a penetration test actually finished?",
-     opts:["The moment you get root","When you've deleted the logs","When findings are documented, impact explained, and the system restored","When you share the flags online"],a:2,
-     e:"The deliverable is the report: clear findings, business impact, remediation — plus cleaning up anything you changed. Deleting logs or leaking flags is unethical and often illegal."}
-  ]
-},
-
-/* ---------------- 6: Metasploit ---------------- */
-{
-  id:"m6", num:"06", code:"METASPLOIT", est:"12 min",
+  id:"bk3", track:"breakin", type:"module", num:"09", code:"METASPLOIT", est:"12 min",
   title:"Let the framework do it",
   sub:"Known-vulnerable software has known exploits. Metasploit packages them into one repeatable workflow: search, use, set the target, exploit.",
   tags:["Metasploit","exploit","CVE","Kali"],
-  brief:{from:"// Acme legacy server — 10.10.14.30",
+  brief:{from:"// Acme legacy server \u2014 10.10.14.30",
     lines:[
-      "Acme kept an ancient file server running \"just in case.\" A version scan shows vsftpd 2.3.4 — an FTP daemon that, in 2011, shipped with a backdoor slipped into its source code. Connect with a username ending in ':)' and it opens a root shell on port 6200. It's catalogued as CVE-2011-2523.",
-      "You could trigger it by hand, but this is exactly what Metasploit is for: a framework that turns a known flaw into a repeatable search \u2192 use \u2192 set \u2192 exploit workflow. Pop the box and confirm you landed as root."
+      "Acme kept an ancient file server running \"just in case.\" A version scan shows vsftpd 2.3.4 \u2014 an FTP daemon that, in 2011, shipped with a backdoor slipped into its source. Connect with a username ending in ':)' and it opens a root shell on port 6200. It's catalogued as CVE-2011-2523.",
+      "You could trigger it by hand, but this is what Metasploit is for: a framework that turns a known flaw into a repeatable search \u2192 use \u2192 set \u2192 exploit workflow. Pop the box and confirm you landed as root."
     ]},
   cards:[
     {i:"what",h:"What Metasploit actually is",
-     html:`<p>Metasploit is a <b>framework</b> — a large, organized library of ready-made <b>exploits</b>, <b>payloads</b> (the code that runs once you're in), and <b>auxiliary</b> tools (scanners, fuzzers). It ships with Kali, and you drive it from a console called <span class="cmdtag">msfconsole</span>.</p>
-     <p class="muted">It doesn't discover unknown flaws for you — you still need recon and a version number. What it does is make <i>using</i> a known flaw fast and repeatable.</p>`},
+     html:`<p>Metasploit is a <b>framework</b> \u2014 a large, organized library of ready-made <b>exploits</b>, <b>payloads</b> (code that runs once you're in), and <b>auxiliary</b> tools. It ships with Kali; you drive it from <span class="cmdtag">msfconsole</span>.</p>
+     <p class="muted">It doesn't discover unknown flaws \u2014 you still need recon and a version number. It makes <i>using</i> a known flaw fast and repeatable.</p>`},
     {i:"flow",h:"The five-step rhythm",
-     html:`<p>Nearly every Metasploit session is the same loop:</p>
-     <ul><li><span class="cmdtag">search vsftpd</span> — find a module</li><li><span class="cmdtag">use exploit/unix/ftp/vsftpd_234_backdoor</span> — select it</li><li><span class="cmdtag">show options</span> — see what it needs</li><li><span class="cmdtag">set RHOSTS 10.10.14.30</span> — fill in the target</li><li><span class="cmdtag">exploit</span> — fire it</li></ul>`},
-    {i:"opts",h:"RHOSTS, RPORT, and payloads",
-     html:`<p><b>RHOSTS</b> is the remote (target) host; <b>RPORT</b> its port. For exploits that call back to you, you'd also set <b>LHOST</b> — your own machine. A payload might be a plain <b>command shell</b> or a <b>Meterpreter</b> session: a richer agent that can grab files, screenshots, and password hashes.</p>
-     <p class="muted">This backdoor hands you a shell that is already <b>root</b>, because the vulnerable service itself runs as root. No privilege escalation needed this time.</p>`},
-    {i:"real",h:"Only ever on authorized targets",
-     html:`<div class="tip"><b>Real tool, real law</b><span>Metasploit fires genuine exploits at real CVEs. Practice it on a machine built for it — <b>Metasploitable</b>, Hack The Box, or TryHackMe — never anything you don't own or aren't hired to test.</span></div>`}
+     html:`<ul><li><span class="cmdtag">search vsftpd</span> find a module</li><li><span class="cmdtag">use exploit/unix/ftp/vsftpd_234_backdoor</span> select it</li><li><span class="cmdtag">show options</span> see what it needs</li><li><span class="cmdtag">set RHOSTS 10.10.14.30</span> fill in the target</li><li><span class="cmdtag">exploit</span> fire it</li></ul>`},
+    {i:"opts",h:"RHOSTS and payloads",
+     html:`<p><b>RHOSTS</b> is the remote (target) host; <b>RPORT</b> its port. Exploits that call back to you also set <b>LHOST</b> \u2014 your machine. A payload might be a plain command shell or a <b>Meterpreter</b> session: a richer agent that grabs files and hashes.</p>
+     <p class="muted">This backdoor hands you a shell that is already <b>root</b>, because the vulnerable service runs as root. No privilege escalation needed here.</p>`}
   ],
   shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
     fs:{"/":D({home:D({analyst:D({"targets.txt":F("legacy FTP box: 10.10.14.30\nnmap -sV showed: vsftpd 2.3.4  (CVE-2011-2523 backdoor)")})}),root:D({"proof.txt":F("FOOTHOLD{metasploit_vsftpd_root}")})})},
@@ -756,60 +977,356 @@ const MISSIONS = [
         shell._mode="msf";shell._msf={module:null,opts:{}};
         return[
           {t:"       =[ metasploit v6.4.9-dev                          ]",c:"dim"},
-          {t:"+ -- --=[ 2398 exploits - 1235 auxiliary - 422 post       ]",c:"dim"},
-          {t:"+ -- --=[ 1391 payloads - 46 encoders - 11 nops           ]",c:"dim"},"",
+          {t:"+ -- --=[ 2398 exploits - 1235 auxiliary - 422 post       ]",c:"dim"},"",
           {t:"[*] Metasploit Framework console (simulated for this lab)",c:"cyan"},
           {t:"Start with:  search vsftpd   then  use 0.   'help' lists commands, 'exit' leaves.",c:"dim"}];
       }
     }},
   tasks:[
-    {id:"t6a",p:"Launch the Metasploit console.",ans:"msfconsole",hint:"Just type msfconsole.",
+    {id:"t9a",p:"Launch the Metasploit console.",ans:"msfconsole",hint:"Just type msfconsole.",
       ok:(a)=>a.cmd==="msfconsole"},
-    {id:"t6b",p:"Search Metasploit for a vsftpd exploit.",ans:"search vsftpd",hint:"Inside the console: search vsftpd",
+    {id:"t9b",p:"Search Metasploit for a vsftpd exploit.",ans:"search vsftpd",hint:"Inside the console: search vsftpd",
       ok:(a)=>/^search\s+vsftpd/i.test(a.raw)},
-    {id:"t6c",p:"Select the vsftpd 2.3.4 backdoor module.",ans:"use exploit/unix/ftp/vsftpd_234_backdoor",hint:"use exploit/unix/ftp/vsftpd_234_backdoor  (or: use 0)",
+    {id:"t9c",p:"Select the vsftpd 2.3.4 backdoor module.",ans:"use exploit/unix/ftp/vsftpd_234_backdoor",hint:"use exploit/unix/ftp/vsftpd_234_backdoor  (or: use 0)",
       ok:(a)=>/^use\s+(0\b|\S*vsftpd_234_backdoor)/i.test(a.raw)},
-    {id:"t6d",p:"Set the target host (RHOSTS) to 10.10.14.30.",ans:"set RHOSTS 10.10.14.30",hint:"set RHOSTS 10.10.14.30",
+    {id:"t9d",p:"Set the target host (RHOSTS) to 10.10.14.30.",ans:"set RHOSTS 10.10.14.30",hint:"set RHOSTS 10.10.14.30",
       ok:(a)=>/^set\s+rhosts?\s+10\.10\.14\.30/i.test(a.raw)},
-    {id:"t6e",p:"Launch the exploit.",ans:"exploit",hint:"Type exploit (or run). Make sure the module and RHOSTS are set first.",
+    {id:"t9e",p:"Launch the exploit.",ans:"exploit",hint:"Type exploit (or run). Module and RHOSTS must be set first.",
       ok:(a,s)=>/^(exploit|run)\b/i.test(a.raw)&&!!s&&!!s._connected&&s._connected.user==="root"},
-    {id:"t6f",p:"Confirm you landed as root on the target.",ans:"whoami",hint:"Once the session opens: whoami (or id) — it should say root.",
+    {id:"t9f",p:"Confirm you landed as root on the target.",ans:"whoami",hint:"Once the session opens: whoami (or id) \u2014 it should say root.",
       ok:(a,s)=>(a.cmd==="whoami"||a.cmd==="id")&&!!s&&!!s._connected&&s._connected.user==="root"}
   ],
   quiz:[
     {q:"What does Metasploit give you?",
      opts:["A scanner that finds unknown vulnerabilities on its own","An organized framework of ready-made exploits, payloads, and tools","A drop-in replacement for nmap","A password manager"],a:1,
-     e:"Metasploit is a framework of modules — exploits, payloads, auxiliary tools. You still do recon to know what to use; it makes using a known flaw fast and repeatable."},
+     e:"Metasploit is a framework of modules. You still do recon to know what to use; it makes using a known flaw fast."},
     {q:"In the vsftpd module, what does RHOSTS specify?",
-     opts:["Your own attacking machine","The remote target host to attack","The payload type","A local listening port"],a:1,
-     e:"RHOSTS = remote host(s), i.e. the target. LHOST would be your own machine, used by payloads that connect back to you."},
-    {q:"Why did exploiting this FTP service hand you a root shell directly?",
-     opts:["Metasploit always returns root","The vulnerable service ran as root, so the shell it spawned inherited root","You guessed the root password","FTP always runs as root"],a:1,
-     e:"A spawned shell inherits the privileges of the exploited process. vsftpd ran as root here, so no separate privilege-escalation step was needed."}
+     opts:["Your own attacking machine","The remote target host","The payload type","A local listening port"],a:1,
+     e:"RHOSTS = remote host(s), the target. LHOST would be your own machine for call-back payloads."},
+    {q:"Why did exploiting this FTP service hand you root directly?",
+     opts:["Metasploit always returns root","The vulnerable service ran as root, so the spawned shell inherited root","You guessed the root password","FTP always runs as root"],a:1,
+     e:"A spawned shell inherits the privileges of the exploited process. vsftpd ran as root, so no separate escalation was needed."}
   ]
+},
+
+{
+  id:"cap3", track:"breakin", type:"capstone", num:"C3", code:"FOOTHOLD", est:"~12 min",
+  title:"Capstone: Foothold",
+  sub:"The real thing, end to end. A web server at 10.10.14.50 has a careless developer. Enumerate it, find a way in, and capture the user flag on the box.",
+  tags:["capstone","web","creds","ssh"],
+  reward:70,
+  brief:{from:"// solo challenge \u2014 10.10.14.50",
+    lines:[
+      "No steps. You have a web server and a goal: get a shell and read the user flag in the home directory you land in.",
+      "Chain the Breaking In track: enumerate the site, read what it tries to hide, recover a credential someone left behind, and log in. The flag is at user.txt once you're on the box."
+    ]},
+  objective:"Gain a shell on 10.10.14.50 and read the user flag (user.txt). Submit the FOOTHOLD{...} it contains.",
+  flag:"FOOTHOLD{creds_open_doors}",
+  hints:[
+    "Start like the web module: curl the site and read /robots.txt. It points at a directory the developer forgot about.",
+    "Brute-force or browse to /dev \u2014 there's a config.bak with a username and password in it. (gobuster dir -u http://10.10.14.50 -w <list>)",
+    "The creds are deploy:SummerTime2026!. Log in with ssh deploy@10.10.14.50, then cat user.txt."
+  ],
+  debrief:[
+    "You ran the full initial-access chain: enumerate \u2192 find exposed secret \u2192 authenticate. No exotic exploit required \u2014 just a developer who committed a backup with live credentials.",
+    "Defensive takeaway: keep backups and config out of the web root, scan repos and servers for secrets, rotate anything that leaks, and require MFA so a single password isn't the whole lock."
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({usr:D({share:D({wordlists:D({"common.txt":F("admin\nbackup\ndev\nlogin\nuploads\nconfig\nassets")})})}),home:D({analyst:D({"scope.txt":F("Authorized target: 10.10.14.50. Goal: initial access + user flag.")})})})},
+    tools:{
+      curl:(argv)=>{
+        const url=argv.find(x=>/^https?:\/\//.test(x)||/10\.10\.14\.50/.test(x))||"";
+        if(!url)return[{t:"curl: no URL. Try: curl http://10.10.14.50",c:"red"}];
+        const path=(url.split("10.10.14.50")[1]||"/").replace(/^:?80/,"")||"/";
+        if(/robots\.txt/.test(path))return ["User-agent: *","Disallow: /dev"];
+        if(/\/dev\/?$/.test(path))return [{t:"<html><body><h1>Index of /dev</h1>",c:"white"},' <a href="config.bak">config.bak</a>   64 bytes',' <a href="notes.md">notes.md</a>      210 bytes',"</body></html>"];
+        if(/config\.bak/.test(path))return [{t:"# staging deploy config \u2014 DO NOT SHIP",c:"dim"},"SSH_USER=deploy","SSH_PASS=SummerTime2026!",{t:"# TODO: move to a vault",c:"dim"}];
+        if(/notes\.md/.test(path))return ["# dev notes","- remember to remove config.bak before go-live (we won't)","- deploy user has ssh access"];
+        return [{t:"<!DOCTYPE html>",c:"white"},"<html><head><title>Staging</title></head><body><h1>Acme Staging</h1><p>Under construction.</p></body></html>"];
+      },
+      gobuster:(argv)=>{
+        if(argv[0]!=="dir")return[{t:"gobuster: try: gobuster dir -u http://10.10.14.50 -w <wordlist>",c:"red"}];
+        const u=argv[argv.indexOf("-u")+1]||"(none)";
+        if(u==="(none)")return[{t:"gobuster dir: -u <url> is required",c:"red"}];
+        return[{t:"Gobuster v3.6",c:"white"},{t:"[+] Url: "+u,c:"dim"},
+          {t:"/index.html   (Status: 200)",c:"green"},
+          {t:"/dev          (Status: 301) [--> /dev/]",c:"green"},
+          {t:"/assets       (Status: 301) [--> /assets/]",c:"green"},
+          {t:"Finished",c:"dim"}];
+      },
+      hydra:(argv)=>{
+        const user=argv[argv.indexOf("-l")+1]||"deploy";
+        if(!argv.some(x=>/ssh:\/\//.test(x)))return[{t:"hydra: specify ssh://10.10.14.50",c:"red"}];
+        return[{t:"[22][ssh] host: 10.10.14.50   login: "+user+"   password: SummerTime2026!",c:"green"},{t:"1 valid password found",c:"white"}];
+      },
+      ssh:(argv,shell)=>{
+        const tgt=argv.find(x=>/@/.test(x)||/10\.10\.14\.50/.test(x));
+        if(!tgt)return[{t:"usage: ssh user@host",c:"red"}];
+        const user=tgt.includes("@")?tgt.split("@")[0]:"deploy";
+        if(user!=="deploy")return[{t:"ssh: "+user+"@10.10.14.50: Permission denied (publickey,password).",c:"red"},{t:"(which user did the config.bak name?)",c:"dim"}];
+        const home=getNode(shell.fs,"/home");
+        if(home&&home.type==="dir")home.children.deploy=D({"user.txt":F("FOOTHOLD{creds_open_doors}"),"note.txt":F("deploy box. app lives in /var/www. ops left me a sudo rule somewhere...")});
+        shell.cwd="/home/deploy";shell._connected={user:"deploy",host:"staging-01"};
+        return[user+"@10.10.14.50's password: *************",
+          {t:"Welcome to Ubuntu 22.04.3 LTS",c:"white"},
+          {t:"You have a shell as deploy@staging-01. The user flag is right here.",c:"green"},
+          {t:"Try: ls   then   cat user.txt",c:"cyan"}];
+      }
+    }}
+},
+
+/* ===== TRACK 4 — AFTER ACCESS ================================ */
+
+{
+  id:"po1", track:"post", type:"module", num:"10", code:"PRIVESC", est:"12 min",
+  title:"Climb to root",
+  sub:"You're on the box as a limited user. Privilege escalation turns that foothold into full control \u2014 usually by finding one misconfiguration.",
+  tags:["privesc","sudo","SUID","GTFOBins"],
+  brief:{from:"// shell as admin@acme-web \u2014 goal: root",
+    lines:[
+      "You have a shell, but admin is an ordinary user. The crown is root (uid 0) \u2014 total control. Privilege escalation is the art of finding the one weak spot that lets a normal user become root.",
+      "You'll map your own privileges, spot a dangerous sudo rule, and abuse an allowed binary to spawn a root shell."
+    ]},
+  cards:[
+    {i:"who",h:"First, know thyself",
+     html:`<ul><li><span class="cmdtag">id</span> \u2014 your user id and groups (uid 0 = root)</li><li><span class="cmdtag">whoami</span> \u2014 your username</li><li><span class="cmdtag">sudo -l</span> \u2014 what you're allowed to run <i>as another user</i>, often root</li></ul>
+     <p class="muted">That last one is the single highest-value check on a Linux box.</p>`},
+    {i:"vectors",h:"Where root hides",
+     html:`<ul><li><b>sudo rules</b> \u2014 a binary you can run as root without a password</li><li><b>SUID binaries</b> \u2014 run as their owner; <span class="cmdtag">find / -perm -4000 2>/dev/null</span></li><li><b>cron jobs</b> running as root that you can edit</li><li><b>weak permissions</b> on sensitive files</li><li>a vulnerable <b>kernel</b></li></ul>`},
+    {i:"gtfo",h:"GTFOBins \u2014 turning tools into weapons",
+     html:`<p>Many ordinary binaries can spawn a shell. If <span class="cmdtag">sudo -l</span> says you may run <span class="cmdtag">find</span> as root, then <span class="cmdtag">sudo find . -exec /bin/sh \\; -quit</span> gives you a <b>root shell</b> \u2014 the child shell inherits root. <b>GTFOBins</b> catalogs these tricks per binary.</p>
+     <div class="tip"><b>Defender's lesson</b><span>"NOPASSWD" on a flexible binary like find, vim, or awk is effectively handing out root. Least privilege is the whole game.</span></div>`}
+  ],
+  shell:{user:"admin",host:"acme-web",cwd:"/home/admin",
+    fs:{"/":D({home:D({admin:D({"notes.txt":F("reminder: ops left me a sudo rule for find during the migration...\nnever got cleaned up."),"user.flag":F("FOOTHOLD{low_priv_user_access}")})}),root:D({"root.flag":F("FOOTHOLD{privilege_escalation_complete}")}),etc:D({"passwd":F("root:x:0:0:root:/root:/bin/bash\nadmin:x:1001:1001::/home/admin:/bin/bash\nsvc-deploy:x:1002:1002::/home/svc-deploy:/usr/sbin/nologin")})})},
+    tools:{
+      "sudo":(argv,shell)=>{
+        if(argv[0]==="-l"||argv.includes("-l")){
+          return["Matching Defaults entries for admin on acme-web:","    env_reset, mail_badpass","",
+            "User admin may run the following commands on acme-web:",{t:"    (root) NOPASSWD: /usr/bin/find",c:"green"}];
+        }
+        const cmd=argv[0];
+        if(cmd==="find"&&/-exec/.test(argv.join(" "))&&/\/bin\/(sh|bash)/.test(argv.join(" "))){
+          shell._root=true;
+          return[{t:"# You spawned a shell as root via the sudo find rule.",c:"green"},
+            {t:"# You are now uid=0(root). Try: id   then   cat /root/root.flag",c:"cyan"}];
+        }
+        if(cmd==="find")return[{t:"sudo find ran as root, but spawned no shell. Hint: sudo find . -exec /bin/sh \\; -quit",c:"dim"}];
+        return[{t:"Sorry, user admin is not allowed to execute '"+(cmd||"")+"' as root on acme-web.",c:"red"},{t:"(Check what you CAN run: sudo -l)",c:"dim"}];
+      },
+      find:(argv)=>{
+        if(argv.includes("-perm")&&argv.some(x=>/4000/.test(x)))
+          return["/usr/bin/find","/usr/bin/passwd","/usr/bin/sudo","/usr/bin/mount","/usr/bin/newgrp"];
+        return[{t:"find: searching... (SUID hunt: find / -perm -4000 2>/dev/null)",c:"dim"}];
+      }
+    }},
+  tasks:[
+    {id:"t10a",p:"Check your current user and groups.",ans:"id",hint:"Two letters: id.",
+      ok:(a)=>a.cmd==="id"},
+    {id:"t10b",p:"List what you're allowed to run as root.",ans:"sudo -l",hint:"sudo -l \u2014 the key check.",
+      ok:(a)=>a.cmd==="sudo"&&/-l/.test(a.raw)},
+    {id:"t10c",p:"Abuse the sudo find rule to spawn a root shell.",ans:"sudo find . -exec /bin/sh \\; -quit",hint:"sudo find . -exec /bin/sh \\; -quit",
+      ok:(a)=>a.cmd==="sudo"&&a.args[0]==="find"&&/-exec/.test(a.raw)&&/\/bin\/(sh|bash)/.test(a.raw)},
+    {id:"t10d",p:"Read the root flag at /root/root.flag.",ans:"cat /root/root.flag",hint:"Once root: cat /root/root.flag",
+      ok:(a,s)=>a.cmd==="cat"&&a.args.some(x=>/root\.flag/.test(x))&&!!s&&s._root}
+  ],
+  quiz:[
+    {q:"What single command most quickly reveals a likely privesc path on Linux?",
+     opts:["ls -la","sudo -l","pwd","cd /root"],a:1,
+     e:"sudo -l lists exactly what you may run as another user (often root) \u2014 frequently the fastest route up."},
+    {q:"A sudo rule lets you run /usr/bin/find as root with NOPASSWD. Why dangerous?",
+     opts:["find can't do anything harmful","find's -exec can launch any program, so it can spawn a root shell","It only searches files","It logs you out"],a:1,
+     e:"find -exec can run /bin/sh as root. GTFOBins catalogs this and many similar abuses."},
+    {q:"What's the core defensive principle these abuses violate?",
+     opts:["Defense in depth","Least privilege \u2014 give each account only what it truly needs","Encryption at rest","Zero trust networking"],a:1,
+     e:"A flexible binary runnable as root, or an unnecessary SUID bit, hands out far more power than needed. Least privilege closes it."}
+  ]
+},
+
+{
+  id:"po2", track:"post", type:"module", num:"11", code:"HASHES", est:"11 min",
+  title:"Crack the vault",
+  sub:"Systems don't store passwords \u2014 they store hashes. Understanding that (and how weak ones fall) is core security literacy.",
+  tags:["hashes","/etc/shadow","john","hashcat"],
+  brief:{from:"// root on the box \u2014 time to loot the password store",
+    lines:[
+      "Now that you're root you can read the password database. But you won't find passwords there \u2014 you'll find <b>hashes</b>, the one-way fingerprints systems store instead.",
+      "You'll read /etc/shadow, learn to recognize the hash type, then run a dictionary attack to recover a weak password \u2014 proving why password strength and slow hashing matter."
+    ]},
+  cards:[
+    {i:"oneway",h:"Hashing is one-way (not encryption)",
+     html:`<p>A <b>hash</b> runs text through a one-way function: the same input always gives the same output, but you can't reverse it. Encryption can be decrypted with a key; a hash cannot be \u2014 you can only <i>guess</i> an input and check if its hash matches.</p>
+     <p class="muted">That's exactly how login works: the system hashes what you typed and compares it to the stored hash.</p>`},
+    {i:"shadow",h:"/etc/shadow anatomy",
+     html:`<p>Each line is <span class="cmdtag">user:$id$salt$hash:...</span>. The <span class="cmdtag">$id$</span> names the algorithm:</p>
+     <ul><li><span class="cmdtag">$6$</span> SHA-512 &middot; <span class="cmdtag">$y$</span> yescrypt (modern)</li><li><span class="cmdtag">$1$</span> MD5 \u2014 old and weak</li></ul>
+     <p>The <b>salt</b> is random text mixed in so identical passwords hash differently, defeating precomputed tables.</p>`},
+    {i:"crack",h:"Cracking with john / hashcat",
+     html:`<p>Cracking = hash candidate guesses from a wordlist and compare. <span class="cmdtag">john --wordlist=rockyou.txt hash.txt</span> or <span class="cmdtag">hashcat -m 1800 hash.txt rockyou.txt</span>.</p>
+     <p>Review results with <span class="cmdtag">john --show hash.txt</span>.</p>
+     <div class="tip"><b>Why defenders win or lose here</b><span>A long, unique password plus a deliberately <i>slow</i> hash (bcrypt, yescrypt) makes guessing hopeless. A short password with fast MD5 falls in seconds.</span></div>`}
+  ],
+  shell:{user:"root",host:"acme-legacy",cwd:"/root",
+    fs:{"/":D({root:D({
+      "hash.txt":F("admin:$6$xk2p$9fJ2kQ1vReq0wZ3t8sVnB7cC5dEaFgH.loot"),
+      "rockyou.txt":F("123456\npassword\nSummer2026\nqwerty\nletmein")
+    }),etc:D({"shadow":F("root:$6$ab12$longhashvaluegoeshere1234567890:19700:0:99999:7:::\nadmin:$6$xk2p$9fJ2kQ1vReq0wZ3t8sVnB7cC5dEaFgH.loot:19700:0:99999:7:::\nsvc:!:19700:0:99999:7:::")})})},
+    tools:{
+      john:(argv)=>{
+        if(argv.includes("--show"))return[{t:"admin:Summer2026",c:"green"},"","1 password hash cracked, 0 left"];
+        const f=argv.find(x=>/hash|shadow/i.test(x))||"hash.txt";
+        return[{t:"Using default input encoding: UTF-8",c:"dim"},
+          {t:"Loaded 1 password hash (sha512crypt, crypt(3) $6$)",c:"dim"},
+          {t:"Proceeding with wordlist attack...",c:"dim"},
+          {t:"Summer2026       (admin)",c:"green"},
+          {t:"1g 0:00:00:01 DONE \u2014 recovered 1 of 1",c:"white"},
+          {t:"Use 'john --show "+f+"' to display the cracked password.",c:"dim"}];
+      },
+      hashcat:(argv)=>{
+        return[{t:"hashcat (v6.2.6) starting...",c:"dim"},
+          {t:"$6$xk2p$9fJ2kQ1vReq0wZ3t8sVnB7cC5dEaFgH.loot:Summer2026",c:"green"},
+          {t:"Status...........: Cracked",c:"white"}];
+      }
+    }},
+  tasks:[
+    {id:"t11a",p:"Read the system password store, /etc/shadow.",ans:"cat /etc/shadow",hint:"cat /etc/shadow (you're root, so you can).",
+      ok:(a)=>a.cmd==="cat"&&a.args.some(x=>/shadow/.test(x))},
+    {id:"t11b",p:"Crack hash.txt with john using the rockyou wordlist.",ans:"john --wordlist=rockyou.txt hash.txt",hint:"john --wordlist=rockyou.txt hash.txt",
+      ok:(a)=>a.cmd==="john"&&/wordlist/.test(a.raw)&&/hash/.test(a.raw)},
+    {id:"t11c",p:"Display the cracked password.",ans:"john --show hash.txt",hint:"john --show hash.txt",
+      ok:(a)=>a.cmd==="john"&&/--show/.test(a.raw)}
+  ],
+  quiz:[
+    {q:"How does hashing differ from encryption?",
+     opts:["They're the same thing","Hashing is one-way and can't be reversed; encryption can be decrypted with a key","Encryption is one-way","Hashing uses no math"],a:1,
+     e:"You can decrypt ciphertext with the key. A hash can't be reversed \u2014 you can only guess inputs and compare hashes."},
+    {q:"What is a salt, and why add one?",
+     opts:["A key that decrypts the hash","Random text mixed into each hash so identical passwords differ and precomputed tables fail","The algorithm name","A backup of the password"],a:1,
+     e:"Salting makes two identical passwords produce different hashes, defeating rainbow tables and forcing per-hash cracking."},
+    {q:"Which combination best resists cracking?",
+     opts:["Short password + fast MD5","Long unique password + slow hash like bcrypt/yescrypt","Any password + no salt","Reused password + SHA-1"],a:1,
+     e:"Length/uniqueness shrinks the odds of a guess; a deliberately slow hash makes each guess expensive. Together, cracking becomes impractical."}
+  ]
+},
+
+{
+  id:"po3", track:"post", type:"module", num:"12", code:"REPORT", est:"10 min",
+  title:"Leave it better",
+  sub:"The hack isn't the job \u2014 the report is. What you found, what it means, and exactly how to fix it. This is what clients actually pay for.",
+  tags:["methodology","reporting","blue team","defense"],
+  brief:{from:"// deliverable: the engagement report",
+    lines:[
+      "Getting root is a Tuesday. The value you deliver is a clear, reproducible report: findings ranked by impact, with fixes a team can actually apply \u2014 and a system left exactly as you found it.",
+      "You'll read a findings template, locate the severities, and add a remediation line of your own using the redirection you learned in the Linux track."
+    ]},
+  cards:[
+    {i:"cycle",h:"The engagement lifecycle",
+     html:`<p>Everything you did fits one loop: <b>scope</b> \u2192 <b>recon</b> \u2192 <b>enumerate</b> \u2192 <b>exploit</b> \u2192 <b>post-exploit</b> \u2192 <b>report</b>. The first and last steps \u2014 permission and paperwork \u2014 are what make it a profession rather than a crime.</p>`},
+    {i:"finding",h:"Findings that get fixed",
+     html:`<p>A good finding has four parts: a <b>severity</b> (critical/high/med/low), the <b>impact</b> in business terms, clear <b>reproduction</b> steps, and a concrete <b>remediation</b>. Write for the person who has to fix it, not to show off.</p>`},
+    {i:"blue",h:"Defense in depth (the blue side)",
+     html:`<p>Every door you walked through has a fix, and layering them is the point:</p>
+     <ul><li>Exposed creds \u2192 secret scanning, vaults, rotation</li><li>Weak login \u2192 strong passwords + <b>MFA</b></li><li>Dangerous sudo/SUID \u2192 least privilege</li><li>Old software (vsftpd) \u2192 patching, inventory</li><li>Everything \u2192 logging and detection, so the next attacker is seen</li></ul>`}
+  ],
+  shell:{user:"analyst",host:"kali",cwd:"/home/analyst",
+    fs:{"/":D({home:D({analyst:D({
+      "report.md":F("# Acme Engagement Report (draft)\n\n## Findings\n\n### F-01 Exposed credentials in web backup\nSeverity: HIGH\nImpact: admin login recovered from /backup/creds.bak\nRemediation: \n\n### F-02 Dangerous sudo rule (find NOPASSWD)\nSeverity: CRITICAL\nImpact: any admin user escalates to root\nRemediation: \n\n### F-03 End-of-life service (vsftpd 2.3.4)\nSeverity: CRITICAL\nImpact: remote root via known backdoor\nRemediation: ")
+    })})})},
+    tools:{}},
+  tasks:[
+    {id:"t12a",p:"Read the findings template report.md.",ans:"cat report.md",hint:"cat report.md",
+      ok:(a)=>a.cmd==="cat"&&a.args.some(x=>/report\.md/.test(x))},
+    {id:"t12b",p:"Pull out just the Severity lines from the report.",ans:"grep Severity report.md",hint:"grep Severity report.md",
+      ok:(a)=>a.cmd==="grep"&&/severity/i.test(a.raw)&&/report\.md/.test(a.raw)},
+    {id:"t12c",p:"Append a remediation line to the report with >>.",ans:'echo "Remediation: enforce MFA and rotate secrets" >> report.md',hint:'echo "..." >> report.md  (>> appends)',
+      ok:(a)=>/^echo\b/.test(a.raw)&&/>>/.test(a.raw)&&/report\.md/.test(a.raw)}
+  ],
+  quiz:[
+    {q:"When is a penetration test actually finished?",
+     opts:["The moment you get root","When you've deleted the logs","When findings are documented, impact explained, fixes given, and the system restored","When you share the flags online"],a:2,
+     e:"The deliverable is the report plus cleanup. Deleting logs or leaking flags is unethical and often illegal."},
+    {q:"Best remediation for a password sitting in a committed backup file?",
+     opts:["Rename the file","Remove and rotate the secret, add secret-scanning, require MFA","Zip the file","Change the file's color"],a:1,
+     e:"The secret is already exposed, so rotate it; then prevent recurrence with scanning and vaults, and blunt reuse with MFA."},
+    {q:"What does 'defense in depth' mean?",
+     opts:["One very strong firewall","Multiple independent layers so one failure isn't a total breach","Only encrypting data","Hiding services on odd ports"],a:1,
+     e:"Layered controls mean an attacker who beats one still faces others \u2014 no single point of total failure."}
+  ]
+},
+
+{
+  id:"cap4", track:"post", type:"capstone", num:"C4", code:"ROOT OF IT", est:"~12 min",
+  title:"Capstone: Root of It",
+  sub:"The finale. You have a shell as a low-privilege user on 10.10.14.60. No checklist. Find the path to root and capture the final flag.",
+  tags:["capstone","privesc","GTFOBins","final"],
+  reward:90,
+  brief:{from:"// solo challenge \u2014 shell as deploy@prod-01",
+    lines:[
+      "You're already on the box as deploy, an ordinary user. Root is the goal, and the flag lives at /root/root.txt \u2014 which you can't read yet.",
+      "Run the After Access playbook from memory: figure out what you're allowed to do, find the misconfiguration, abuse it to become root, then read the flag. One classic GTFOBins trick is waiting."
+    ]},
+  objective:"Escalate from deploy to root on 10.10.14.60 and read /root/root.txt. Submit the FOOTHOLD{...} it contains.",
+  flag:"FOOTHOLD{rooted_and_reported}",
+  hints:[
+    "Start with the single highest-value check: sudo -l. It reveals a command you can run as root with no password.",
+    "You can run /usr/bin/awk as root. awk can execute system commands \u2014 that's a GTFOBins classic.",
+    "sudo awk 'BEGIN{system(\"/bin/sh\")}' drops you into a root shell. Then: cat /root/root.txt"
+  ],
+  debrief:[
+    "You closed the full loop: initial access (earlier) \u2192 enumerate \u2192 escalate \u2192 loot. The weak link was a NOPASSWD sudo rule on a programmable tool \u2014 awk can run anything, so running it as root is running anything as root.",
+    "Defensive takeaway: scope sudo rules to exact, non-interactive commands; never grant NOPASSWD on interpreters (awk, vim, find, python); and alert on root shells spawned from unexpected parents. Then write it up \u2014 that's the job."
+  ],
+  shell:{user:"deploy",host:"prod-01",cwd:"/home/deploy",
+    fs:{"/":D({home:D({deploy:D({"note.txt":F("deploy box. ops set up some sudo automation for me during migration.\nhaven't needed it. probably should remove it."),"app.log":F("service up\nservice up\nhealth ok")})}),root:D({"root.txt":F("FOOTHOLD{rooted_and_reported}")}),etc:D({"passwd":F("root:x:0:0:root:/root:/bin/bash\ndeploy:x:1001:1001::/home/deploy:/bin/bash")})})},
+    tools:{
+      "sudo":(argv,shell)=>{
+        if(argv[0]==="-l"||argv.includes("-l")){
+          return["Matching Defaults entries for deploy on prod-01:","    env_reset, mail_badpass","",
+            "User deploy may run the following commands on prod-01:",{t:"    (root) NOPASSWD: /usr/bin/awk",c:"green"}];
+        }
+        const cmd=argv[0];const joined=argv.join(" ");
+        if(cmd==="awk"&&/BEGIN\s*\{\s*system/.test(joined)&&/\/bin\/(sh|bash)/.test(joined)){
+          shell._root=true;shell._connected={user:"root",host:"prod-01"};
+          return[{t:"# root shell spawned via sudo awk.",c:"green"},{t:"# You are uid=0(root). Try: id   then   cat /root/root.txt",c:"cyan"}];
+        }
+        if(cmd==="awk")return[{t:"sudo awk ran as root but spawned no shell.",c:"dim"},{t:"Hint: sudo awk 'BEGIN{system(\"/bin/sh\")}'",c:"dim"}];
+        return[{t:"Sorry, user deploy is not allowed to execute '"+(cmd||"")+"' as root on prod-01.",c:"red"},{t:"(check: sudo -l)",c:"dim"}];
+      },
+      awk:(argv)=>[{t:"awk: run me through sudo to matter here. Try: sudo awk 'BEGIN{system(\"/bin/sh\")}'",c:"dim"}],
+      find:(argv)=>{
+        if(argv.includes("-perm")&&argv.some(x=>/4000/.test(x)))
+          return["/usr/bin/sudo","/usr/bin/mount","/usr/bin/passwd",{t:"(nothing here screams GTFOBins \u2014 the sudo rule is your path)",c:"dim"}];
+        return[{t:"find: try sudo -l first on this box.",c:"dim"}];
+      }
+    }}
 }
+
 ];
 
 /* ============================================================
    STATE
    ============================================================ */
-const LS_KEY="foothold.v1";
-const DEFAULT_STATE={ack:false,xp:0,current:"m0",done:[],tasksDone:{},quizDone:{}};
+const LS_KEY="foothold.v2";
+const DEFAULT_STATE={ack:false,xp:0,current:"lx1",done:[],tasksDone:{},quizDone:{},assisted:{},hintsUsed:{},flags:[]};
 let STATE=structuredClone(DEFAULT_STATE);
 
 function loadLS(){try{const r=localStorage.getItem(LS_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 function saveLS(){try{localStorage.setItem(LS_KEY,JSON.stringify(STATE));}catch(e){}}
-function persist(){saveLS();window.claude?.hot?.snapshot?.(()=>STATE);}
+function persist(){saveLS();if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>STATE);}
 
-function isUnlocked(idx){if(idx===0)return true;return STATE.done.includes(MISSIONS[idx-1].id);}
-function missionById(id){return MISSIONS.find(m=>m.id===id);}
-function missionIndex(id){return MISSIONS.findIndex(m=>m.id===id);}
-function totalTasks(){return MISSIONS.reduce((n,m)=>n+m.tasks.length,0);}
-function totalQuiz(){return MISSIONS.reduce((n,m)=>n+m.quiz.length,0);}
-function maxXP(){return totalTasks()*10+totalQuiz()*10;}
+function unitById(id){return UNITS.find(u=>u.id===id);}
+function unitIndex(id){return UNITS.findIndex(u=>u.id===id);}
+function isUnlocked(idx){if(idx===0)return true;return STATE.done.includes(UNITS[idx-1].id);}
+function totalTaskXP(){return UNITS.filter(u=>u.type==="module").reduce((n,m)=>n+m.tasks.length*10,0);}
+function totalQuizXP(){return UNITS.filter(u=>u.type==="module").reduce((n,m)=>n+m.quiz.length*10,0);}
+function totalCapXP(){return UNITS.filter(u=>u.type==="capstone").reduce((n,u)=>n+(u.reward||0),0);}
+function maxXP(){return totalTaskXP()+totalQuizXP()+totalCapXP();}
+
+const RANKS=[[0,"Trainee"],[.12,"Script Kiddie"],[.28,"Apprentice"],[.44,"Operator"],[.60,"Pentester"],[.78,"Breaker"],[.92,"Red Teamer"]];
+function rankFor(xp){const f=xp/maxXP();let r=RANKS[0][1];for(const pair of RANKS)if(f>=pair[0])r=pair[1];return r;}
 
 /* ============================================================
-   SHELL ENGINE
+   SHELL ENGINE  (pipes, redirection, builtins, per-unit tools)
    ============================================================ */
 function tokenize(line){
   const out=[];let cur="",q=null;
@@ -822,6 +1339,18 @@ function tokenize(line){
   if(cur)out.push(cur);
   return out;
 }
+function splitPipes(s){
+  const out=[];let cur="",q=null;
+  for(const ch of s){
+    if(q){cur+=ch;if(ch===q)q=null;}
+    else if(ch==='"'||ch==="'"){q=ch;cur+=ch;}
+    else if(ch==="|"){out.push(cur);cur="";}
+    else cur+=ch;
+  }
+  out.push(cur);
+  return out.map(x=>x.trim()).filter(x=>x.length);
+}
+function toPlain(lines){return (lines||[]).map(l=>{let t=typeof l==="string"?l:(l.t||"");return t.replace(/[\u0001\u0002]/g,"");});}
 function normPath(cwd,p){
   if(!p)return cwd;
   if(p==="~"||p==="~/")return cwd.startsWith("/home/")?"/home/"+cwd.split("/")[2]:"/root";
@@ -836,45 +1365,14 @@ function getNode(fs,path){
   for(const seg of parts){if(!node||node.type!=="dir"||!node.children[seg])return null;node=node.children[seg];}
   return node;
 }
-function lcp(arr){
-  if(!arr.length)return "";
-  let p=arr[0];
-  for(const s of arr){while(!s.startsWith(p))p=p.slice(0,-1);}
-  return p;
+function writeFile(fs,path,content){
+  const parts=path.split("/").filter(Boolean);const name=parts.pop();
+  const parent=getNode(fs,"/"+parts.join("/"));
+  if(!parent||parent.type!=="dir")return false;
+  if(parent.children[name]&&parent.children[name].type==="dir")return false;
+  parent.children[name]={type:"file",content:content};
+  return true;
 }
-// Tab completion for the simulated terminal.
-// Returns {value} to rewrite the input line, {options} to list choices, or null.
-function completeInput(line,shell){
-  const trailingSpace=/\s$/.test(line);
-  const toks=tokenize(line);
-  const isFirst=toks.length===0||(toks.length===1&&!trailingSpace);
-  const frag=trailingSpace?"":(toks[toks.length-1]||"");
-  const linePrefix=line.slice(0,line.length-frag.length);
-  let items=[]; // {replace, display, trailing}
-  if(isFirst){
-    let cmds;
-    if(shell._mode==="msf")cmds=["back","clear","exit","exploit","help","options","run","search","set","show","use"];
-    else cmds=["cat","cd","clear","echo","grep","help","id","ls","pwd","whoami"].concat(Object.keys(shell.tools));
-    items=cmds.filter(c=>c.startsWith(frag)).sort().map(c=>({replace:c,display:c,trailing:" "}));
-  } else if(shell._mode!=="msf"){
-    const slash=frag.lastIndexOf("/");
-    const dirPart=slash>=0?frag.slice(0,slash+1):"";
-    const prefix=slash>=0?frag.slice(slash+1):frag;
-    const node=getNode(shell.fs,normPath(shell.cwd,dirPart||"."));
-    if(node&&node.type==="dir"){
-      items=Object.keys(node.children).filter(n=>n.startsWith(prefix)).sort().map(n=>{
-        const isDir=node.children[n].type==="dir";
-        return {replace:dirPart+n,display:n+(isDir?"/":""),trailing:isDir?"/":" "};
-      });
-    }
-  }
-  if(items.length===0)return null;
-  if(items.length===1)return {value:linePrefix+items[0].replace+items[0].trailing};
-  const common=lcp(items.map(i=>i.replace));
-  if(common.length>frag.length)return {value:linePrefix+common};
-  return {value:null,options:items.map(i=>i.display)};
-}
-
 function makeShell(spec){
   const shell={user:spec.user,host:spec.host,cwd:spec.cwd,fs:spec.fs,tools:spec.tools||{},
     _connected:null,_root:false,_mode:"bash",_msf:null};
@@ -884,71 +1382,89 @@ function makeShell(spec){
   shell.shortCwd=()=>{const home="/home/"+shell.promptUser();if(shell.cwd===home)return "~";if(shell.cwd.startsWith(home+"/"))return "~"+shell.cwd.slice(home.length);return shell.cwd;};
   return shell;
 }
+function octalToRwx(m){
+  const map=["---","--x","-w-","-wx","r--","r-x","rw-","rwx"];
+  const s=m.length===4?m.slice(1):m;
+  if(!/^[0-7]{3}$/.test(s))return null;
+  return s.split("").map(d=>map[+d]).join("");
+}
+function gatherInput(shell,files,stdin){
+  if(files&&files.length){
+    let out=[],err=[];
+    for(const f of files){
+      const node=getNode(shell.fs,normPath(shell.cwd,f));
+      if(!node||node.type!=="file"){err.push({t:f+": No such file or directory",c:"red"});continue;}
+      out=out.concat((node.content||"").split("\n"));
+    }
+    return {lines:out,err};
+  }
+  return {lines:stdin?stdin.slice():[],err:[]};
+}
 
-function runCommand(shell,line){
-  const argv=tokenize(line);
-  if(argv.length===0)return{lines:[]};
-  const cmd=argv[0];const args=argv.slice(1);
+/* run one pipeline stage. stdin = array of plain strings (or null). */
+function execStage(shell,argv,stdin,isLast){
+  const cmd=argv[0];
+  if(!cmd)return {lines:stdin?stdin.slice():[]};
+  const args=argv.slice(1);
   const flags=args.filter(a=>a.startsWith("-")).join("");
-  const info={cmd,args,flags,raw:line.trim()};
 
-  // the metasploit console takes over input while it is open
-  if(shell._mode==="msf")return handleMsf(shell,argv,info);
-
-  // builtins
-  if(cmd==="clear")return{lines:[],clear:true,info};
+  if(cmd==="clear")return {lines:[],clear:true};
   if(cmd==="help"){
     const tools=Object.keys(shell.tools);
-    return{lines:[
-      {t:"Built-in: pwd, ls, cd, cat, grep, echo, whoami, id, clear",c:"white"},
-      tools.length?{t:"This mission's tools: "+tools.join(", "),c:"cyan"}:"",
-      {t:"Use the task checklist on the right to see what to try. ↑ recalls commands, Tab completes them.",c:"dim"}
-    ],info};
+    return {lines:[
+      {t:"Built-ins: pwd ls cd cat grep echo whoami id chmod chown head tail wc cut sort uniq clear",c:"white"},
+      {t:"Plumbing:  pipe with |   redirect with >  and  >>",c:"dim"},
+      tools.length?{t:"This unit's tools: "+tools.join(", "),c:"cyan"}:"",
+      {t:"Tab completes, \u2191 recalls history. Objectives / the flag box tell you the goal.",c:"dim"}
+    ]};
   }
-  if(cmd==="whoami")return{lines:[shell.promptUser()],info};
+  if(cmd==="whoami")return {lines:[shell.promptUser()]};
   if(cmd==="id"){
     const u=shell.promptUser();
-    if(u==="root")return{lines:["uid=0(root) gid=0(root) groups=0(root)"],info};
-    if(u==="admin")return{lines:["uid=1001(admin) gid=1001(admin) groups=1001(admin)"],info};
-    if(u==="analyst")return{lines:["uid=1000(analyst) gid=1000(analyst) groups=1000(analyst),27(sudo)"],info};
-    return{lines:["uid=1000("+u+") gid=1000("+u+") groups=1000("+u+")"],info};
+    if(u==="root")return {lines:["uid=0(root) gid=0(root) groups=0(root)"]};
+    if(u==="admin")return {lines:["uid=1001(admin) gid=1001(admin) groups=1001(admin)"]};
+    if(u==="deploy")return {lines:["uid=1001(deploy) gid=1001(deploy) groups=1001(deploy)"]};
+    if(u==="analyst")return {lines:["uid=1000(analyst) gid=1000(analyst) groups=1000(analyst),27(sudo)"]};
+    return {lines:["uid=1000("+u+") gid=1000("+u+") groups=1000("+u+")"]};
   }
-  if(cmd==="echo")return{lines:[args.join(" ")],info};
-  if(cmd==="pwd")return{lines:[shell.cwd],info};
+  if(cmd==="echo")return {lines:[args.join(" ")]};
+  if(cmd==="pwd")return {lines:[shell.cwd]};
   if(cmd==="cd"){
-    let target=args.find(a=>!a.startsWith("-"));
+    const target=args.find(a=>!a.startsWith("-"));
     const dest=normPath(shell.cwd,target||("/home/"+shell.promptUser()));
     const node=getNode(shell.fs,dest);
-    if(!node)return{lines:[{t:"cd: "+(target||"")+": No such file or directory",c:"red"}],info};
-    if(node.type!=="dir")return{lines:[{t:"cd: "+target+": Not a directory",c:"red"}],info};
-    shell.cwd=dest;return{lines:[],info};
+    if(!node)return {lines:[{t:"cd: "+(target||"")+": No such file or directory",c:"red"}]};
+    if(node.type!=="dir")return {lines:[{t:"cd: "+target+": Not a directory",c:"red"}]};
+    shell.cwd=dest;return {lines:[]};
   }
   if(cmd==="ls"){
     const showAll=/a/.test(flags);const long=/l/.test(flags);
-    let target=args.find(a=>!a.startsWith("-"));
+    const target=args.find(a=>!a.startsWith("-"));
     const dir=normPath(shell.cwd,target);
     const node=getNode(shell.fs,dir);
-    if(!node)return{lines:[{t:"ls: cannot access '"+(target||"")+"': No such file or directory",c:"red"}],info};
-    if(node.type==="file")return{lines:[target],info};
+    if(!node)return {lines:[{t:"ls: cannot access '"+(target||"")+"': No such file or directory",c:"red"}]};
+    if(node.type==="file")return {lines:[target]};
     let names=Object.keys(node.children);
     if(!showAll)names=names.filter(n=>!n.startsWith("."));
     else names=[".",".."].concat(names);
     names.sort();
     if(long){
       const lines=names.map(n=>{
-        if(n==="."||n==="..")return {t:"drwxr-xr-x  2 "+shell.promptUser()+" "+shell.promptUser()+"  4096 Dec 17 10:00 "+n,c:"white"};
+        if(n==="."||n===".."){const who=shell.promptUser();return {t:"drwxr-xr-x  2 "+who+" "+who+"  4096 Dec 18 10:00 "+n,c:"white"};}
         const ch=node.children[n];const isDir=ch.type==="dir";
         const size=isDir?"4096":String((ch.content||"").length);
-        const perm=isDir?"drwxr-xr-x":"-rw-r--r--";
-        return {t:perm+"  "+(isDir?"2":"1")+" "+shell.promptUser()+" "+shell.promptUser()+" "+size.padStart(5)+" Dec 17 10:00 "+n,c:isDir?"cyan":""};
+        let perm=isDir?"drwxr-xr-x":"-rw-r--r--";
+        if(ch.mode){const r=octalToRwx(ch.mode);if(r)perm=(isDir?"d":"-")+r;else if(/\+x|7/.test(ch.mode))perm="-rwxr-xr-x";}
+        const owner=ch.owner||shell.promptUser();
+        return {t:perm+"  "+(isDir?"2":"1")+" "+owner+" "+owner+" "+size.padStart(5)+" Dec 18 10:00 "+n,c:isDir?"cyan":""};
       });
-      return{lines:[{t:"total "+names.length,c:"dim"}].concat(lines),info};
+      return {lines:[{t:"total "+names.length,c:"dim"}].concat(lines)};
     }
-    return{lines:[{t:names.map(n=>node.children&&node.children[n]&&node.children[n].type==="dir"?n+"/":n).join("   "),c:"white"}],info};
+    return {lines:[{t:names.map(n=>(node.children[n]&&node.children[n].type==="dir")?n+"/":n).join("   "),c:"white"}]};
   }
   if(cmd==="cat"){
     const files=args.filter(a=>!a.startsWith("-"));
-    if(!files.length)return{lines:[{t:"cat: missing file operand",c:"red"}],info};
+    if(!files.length)return {lines:stdin?stdin.slice():[]};
     let out=[];
     for(const f of files){
       const node=getNode(shell.fs,normPath(shell.cwd,f));
@@ -956,43 +1472,133 @@ function runCommand(shell,line){
       else if(node.type==="dir")out.push({t:"cat: "+f+": Is a directory",c:"red"});
       else out=out.concat((node.content||"").split("\n"));
     }
-    return{lines:out,info};
+    return {lines:out};
   }
   if(cmd==="grep"){
-    const rest=args.filter(a=>!a.startsWith("-"));
-    const pat=rest[0];const files=rest.slice(1);
-    if(!pat||!files.length)return{lines:[{t:"usage: grep PATTERN FILE",c:"red"}],info};
-    const ci=/i/.test(flags);let out=[];
-    for(const f of files){
-      const node=getNode(shell.fs,normPath(shell.cwd,f));
-      if(!node||node.type!=="file"){out.push({t:"grep: "+f+": No such file or directory",c:"red"});continue;}
-      (node.content||"").split("\n").forEach(l=>{
-        const hay=ci?l.toLowerCase():l;const needle=ci?pat.toLowerCase():pat;
-        if(hay.includes(needle)){
-          const html=l.replace(new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),ci?"gi":"g"),m=>"\u0001"+m+"\u0002");
-          out.push({t:html,c:"",hl:true});
-        }
-      });
-    }
-    if(!out.length)return{lines:[],info};
-    return{lines:out,info};
+    const ci=/i/.test(flags);
+    const nonflag=args.filter(a=>!a.startsWith("-"));
+    const pat=nonflag[0];const files=nonflag.slice(1);
+    if(pat==null)return {lines:[{t:"usage: grep PATTERN [FILE]",c:"red"}]};
+    const inp=gatherInput(shell,files,stdin);
+    const out=inp.err.slice();
+    const needle=ci?pat.toLowerCase():pat;
+    inp.lines.forEach(l=>{
+      const hay=ci?l.toLowerCase():l;
+      if(hay.includes(needle)){
+        if(isLast){const re=new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),ci?"gi":"g");out.push({t:l.replace(re,m=>"\u0001"+m+"\u0002"),hl:true});}
+        else out.push(l);
+      }
+    });
+    return {lines:out};
   }
-  // mission tools
+  if(cmd==="head"||cmd==="tail"){
+    let n=10;const ni=args.indexOf("-n");if(ni>=0&&args[ni+1])n=parseInt(args[ni+1],10)||10;
+    args.forEach(a=>{const m=a.match(/^-(\d+)$/);if(m)n=parseInt(m[1],10);});
+    const files=args.filter(a=>!a.startsWith("-")&&!/^\d+$/.test(a)).filter((a,i,arr)=>true);
+    const realFiles=files.filter((a,idx)=>args[args.indexOf(a)-1]!=="-n");
+    const inp=gatherInput(shell,realFiles,stdin);
+    let lines=inp.lines;
+    lines=cmd==="head"?lines.slice(0,n):lines.slice(-n);
+    return {lines:inp.err.concat(lines)};
+  }
+  if(cmd==="wc"){
+    const files=args.filter(a=>!a.startsWith("-"));
+    const inp=gatherInput(shell,files,stdin);
+    const t=inp.lines;const lc=t.length;const wordc=t.join(" ").split(/\s+/).filter(Boolean).length;const cc=t.join("\n").length;
+    if(args.includes("-l"))return {lines:[(String(lc)+(files[0]?" "+files[0]:""))]};
+    if(args.includes("-w"))return {lines:[String(wordc)]};
+    if(args.includes("-c"))return {lines:[String(cc)]};
+    return {lines:[" "+lc+"  "+wordc+"  "+cc+(files[0]?" "+files[0]:"")]};
+  }
+  if(cmd==="cut"){
+    let delim="\t";args.forEach((a,idx)=>{if(a==="-d"&&args[idx+1]!==undefined)delim=args[idx+1];else{const m=a.match(/^-d(.+)/);if(m)delim=m[1];}});
+    let fspec="1";args.forEach((a,idx)=>{if(a==="-f"&&args[idx+1]!==undefined)fspec=args[idx+1];else{const m=a.match(/^-f(.+)/);if(m)fspec=m[1];}});
+    const fields=fspec.split(",").map(x=>parseInt(x,10)).filter(x=>!isNaN(x));
+    const files=args.filter((a,idx)=>!a.startsWith("-")&&args[idx-1]!=="-d"&&args[idx-1]!=="-f");
+    const inp=gatherInput(shell,files,stdin);
+    const out=inp.lines.map(l=>{const parts=l.split(delim);return fields.map(f=>parts[f-1]!==undefined?parts[f-1]:"").join(delim);});
+    return {lines:inp.err.concat(out)};
+  }
+  if(cmd==="sort"){
+    const files=args.filter(a=>!a.startsWith("-"));
+    const inp=gatherInput(shell,files,stdin);
+    let lines=inp.lines.slice();
+    if(args.includes("-n"))lines.sort((a,b)=>parseFloat(a)-parseFloat(b));else lines.sort();
+    if(args.includes("-r"))lines.reverse();
+    return {lines:inp.err.concat(lines)};
+  }
+  if(cmd==="uniq"){
+    const files=args.filter(a=>!a.startsWith("-"));
+    const inp=gatherInput(shell,files,stdin);
+    const out=[];let prev=null,count=0;const withC=args.includes("-c");
+    const flush=()=>{if(prev!==null)out.push(withC?String(count).padStart(7)+" "+prev:prev);};
+    inp.lines.forEach(l=>{if(l===prev)count++;else{flush();prev=l;count=1;}});
+    flush();
+    return {lines:inp.err.concat(out)};
+  }
+  if(cmd==="chmod"){
+    const rest=args.filter(a=>!a.startsWith("-"));const mode=rest[0];const file=rest[1];
+    if(!mode||!file)return {lines:[{t:"usage: chmod MODE FILE  (e.g. chmod 644 file, chmod +x script)",c:"red"}]};
+    const node=getNode(shell.fs,normPath(shell.cwd,file));
+    if(!node)return {lines:[{t:"chmod: cannot access '"+file+"': No such file or directory",c:"red"}]};
+    node.mode=mode;return {lines:[]};
+  }
+  if(cmd==="chown"){
+    const rest=args.filter(a=>!a.startsWith("-"));const who=rest[0];const file=rest[1];
+    if(!who||!file)return {lines:[{t:"usage: chown OWNER FILE",c:"red"}]};
+    const node=getNode(shell.fs,normPath(shell.cwd,file));
+    if(!node)return {lines:[{t:"chown: cannot access '"+file+"': No such file or directory",c:"red"}]};
+    node.owner=who.split(":")[0];return {lines:[]};
+  }
   if(shell.tools[cmd]){
-    try{const res=shell.tools[cmd](args,shell);return{lines:res||[],info};}
-    catch(e){return{lines:[{t:cmd+": lab error",c:"red"}],info};}
+    try{const res=shell.tools[cmd](args,shell);return {lines:res||[]};}
+    catch(e){return {lines:[{t:cmd+": lab error",c:"red"}]};}
   }
-  // unknown
-  return{lines:[{t:cmd+": command not found",c:"red"},{t:"(type 'help' to see what's available here)",c:"dim"}],info};
+  return {lines:[{t:cmd+": command not found",c:"red"},{t:"(type 'help' to see what's available here)",c:"dim"}]};
 }
 
-/* ---- metasploit console (simulated) ---- */
+/* top-level: parse redirection, split pipeline, run stages */
+function runCommand(shell,line){
+  const raw=line.trim();
+  if(shell._mode==="msf"){const argv=tokenize(line);return handleMsf(shell,argv,{cmd:argv[0]||"",args:argv.slice(1),flags:"",raw});}
+  if(raw==="")return {lines:[]};
+
+  let redir=null,work=raw;
+  const rm=work.match(/\s(>>?)\s*(\S+)\s*$/);
+  if(rm&&!/\d$/.test(work.slice(0,rm.index))){redir={append:rm[1]===">>",file:rm[2]};work=work.slice(0,rm.index);}
+
+  const stages=splitPipes(work);
+  let stdin=null,lastRes=null,clear=false;
+  let firstInfo={cmd:(tokenize(stages[0]||"")[0])||"",args:[],flags:"",raw:raw};
+  {const fa=tokenize(stages[0]||"");firstInfo.args=fa.slice(1);firstInfo.flags=firstInfo.args.filter(a=>a.startsWith("-")).join("");}
+
+  for(let i=0;i<stages.length;i++){
+    const argv=tokenize(stages[i]);
+    const res=execStage(shell,argv,stdin,(i===stages.length-1)&&!redir);
+    if(res.clear)clear=true;
+    stdin=toPlain(res.lines);
+    lastRes=res;
+  }
+  if(clear)return {lines:[],clear:true,info:firstInfo};
+  let outLines=lastRes?lastRes.lines:[];
+  if(redir){
+    const text=toPlain(outLines).join("\n");
+    const target=normPath(shell.cwd,redir.file);
+    let ok;
+    if(redir.append){const ex=getNode(shell.fs,target);const prev=(ex&&ex.type==="file")?(ex.content||""):"";ok=writeFile(shell.fs,target,(prev?prev+"\n":"")+text);}
+    else ok=writeFile(shell.fs,target,text);
+    outLines=ok?[]:[{t:"bash: "+redir.file+": cannot write there",c:"red"}];
+  }
+  return {lines:outLines,info:firstInfo};
+}
+
+/* metasploit console (simulated) */
 function handleMsf(shell,argv,info){
   const c=(info.cmd||"").toLowerCase();
   const msf=shell._msf||(shell._msf={module:null,opts:{}});
   const R=(lines)=>({lines:lines,info});
   if(c==="")return R([]);
-  if(c==="clear")return{lines:[],clear:true,info};
+  if(c==="clear")return {lines:[],clear:true,info};
   if(c==="help"||c==="?")return R([{t:"search <term>   use <module>   show options   set <OPT> <value>   exploit (run)   back   exit",c:"white"}]);
   if(c==="exit"||c==="quit"){shell._mode="bash";return R([{t:"[*] Leaving the Metasploit console.",c:"dim"}]);}
   if(c==="back"){msf.module=null;return R([]);}
@@ -1000,15 +1606,13 @@ function handleMsf(shell,argv,info){
     if(/vsftpd/i.test(argv[1]||""))return R([
       {t:"Matching Modules",c:"white"},{t:"================",c:"dim"},"",
       {t:"   #  Name                                   Disclosure  Rank       Description",c:"dim"},
-      {t:"   -  ----                                   ----------  ----       -----------",c:"dim"},
       {t:"   0  exploit/unix/ftp/vsftpd_234_backdoor   2011-07-03  excellent  VSFTPD v2.3.4 Backdoor Command Execution",c:"green"},"",
       {t:"Load it with:  use 0   (or  use exploit/unix/ftp/vsftpd_234_backdoor)",c:"dim"}]);
     return R([{t:"[-] No results for '"+(argv[1]||"")+"' in this lab. Try: search vsftpd",c:"red"}]);
   }
   if(c==="use"){
     const mod=argv[1]||"";
-    if(mod==="0"||/vsftpd_234_backdoor/.test(mod)){msf.module="exploit/unix/ftp/vsftpd_234_backdoor";
-      return R([{t:"[*] Using configured payload cmd/unix/interact",c:"dim"}]);}
+    if(mod==="0"||/vsftpd_234_backdoor/.test(mod)){msf.module="exploit/unix/ftp/vsftpd_234_backdoor";return R([{t:"[*] Using configured payload cmd/unix/interact",c:"dim"}]);}
     return R([{t:"[-] Failed to load module: "+(mod||"(none)"),c:"red"}]);
   }
   if(c==="show"){
@@ -1016,7 +1620,6 @@ function handleMsf(shell,argv,info){
       if(!msf.module)return R([{t:"[-] Select a module first:  use exploit/unix/ftp/vsftpd_234_backdoor",c:"red"}]);
       return R(["Module options (exploit/unix/ftp/vsftpd_234_backdoor):","",
         {t:"   Name    Current Setting  Required  Description",c:"dim"},
-        {t:"   ----    ---------------  --------  -----------",c:"dim"},
         {t:"   RHOSTS  "+String(msf.opts.RHOSTS||"").padEnd(15)+"  yes       The target host",c:msf.opts.RHOSTS?"green":"white"},
         {t:"   RPORT   21               yes       The target port",c:"white"},"",
         {t:msf.opts.RHOSTS?"[*] Target set. Launch with: exploit":"[*] Set a target first:  set RHOSTS 10.10.14.30",c:"cyan"}]);
@@ -1036,7 +1639,6 @@ function handleMsf(shell,argv,info){
     shell._mode="bash";shell._root=true;shell._connected={user:"root",host:"acme-legacy"};
     return R([
       {t:"[*] "+tgt+":21 - Banner: 220 (vsFTPd 2.3.4)",c:"dim"},
-      {t:"[*] "+tgt+":21 - USER: 331 Please specify the password.",c:"dim"},
       {t:"[+] "+tgt+":21 - Backdoor service has been spawned, handling...",c:"green"},
       {t:"[+] "+tgt+":21 - UID: uid=0(root) gid=0(root)",c:"green"},
       {t:"[*] Command shell session 1 opened (10.10.14.9 -> "+tgt+":6200)",c:"white"},"",
@@ -1046,12 +1648,45 @@ function handleMsf(shell,argv,info){
   return R([{t:"[-] Unknown command: "+c+"   (type help)",c:"red"}]);
 }
 
+/* Tab completion */
+function lcp(arr){if(!arr.length)return "";let p=arr[0];for(const s of arr){while(!s.startsWith(p))p=p.slice(0,-1);}return p;}
+function completeInput(line,shell){
+  const trailingSpace=/\s$/.test(line);
+  const toks=tokenize(line);
+  const isFirst=toks.length===0||(toks.length===1&&!trailingSpace);
+  const frag=trailingSpace?"":(toks[toks.length-1]||"");
+  const linePrefix=line.slice(0,line.length-frag.length);
+  let items=[];
+  if(isFirst){
+    let cmds;
+    if(shell._mode==="msf")cmds=["back","clear","exit","exploit","help","options","run","search","set","show","use"];
+    else cmds=["cat","cd","chmod","chown","clear","cut","echo","grep","head","help","id","ls","pwd","sort","tail","uniq","wc","whoami"].concat(Object.keys(shell.tools));
+    items=cmds.filter(c=>c.startsWith(frag)).sort().map(c=>({replace:c,trailing:" ",display:c}));
+  }else if(shell._mode!=="msf"){
+    const slash=frag.lastIndexOf("/");
+    const dirPart=slash>=0?frag.slice(0,slash+1):"";
+    const prefix=slash>=0?frag.slice(slash+1):frag;
+    const node=getNode(shell.fs,normPath(shell.cwd,dirPart||"."));
+    if(node&&node.type==="dir"){
+      items=Object.keys(node.children).filter(n=>n.startsWith(prefix)).sort().map(n=>{
+        const isDir=node.children[n].type==="dir";
+        return {replace:dirPart+n,trailing:isDir?"/":" ",display:n+(isDir?"/":"")};
+      });
+    }
+  }
+  if(items.length===0)return null;
+  if(items.length===1)return {value:linePrefix+items[0].replace+items[0].trailing};
+  const common=lcp(items.map(i=>i.replace));
+  if(common.length>frag.length)return {value:linePrefix+common};
+  return {value:null,options:items.map(i=>i.display)};
+}
+
 /* ============================================================
    RENDER
    ============================================================ */
 const main=document.getElementById("main");
 const mlist=document.getElementById("mlist");
-let activeShell=null, cmdHistory=[], histIdx=-1;
+let activeShell=null,cmdHistory=[],histIdx=-1;
 
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function lineHTML(l){
@@ -1061,75 +1696,125 @@ function lineHTML(l){
   const cls=l.c?" c-"+l.c:"";
   return '<span class="l'+cls+'">'+(txt||"&nbsp;")+'</span>';
 }
+function taskKey(uid){return STATE.tasksDone[uid]||(STATE.tasksDone[uid]=[]);}
+function assistKey(uid){return STATE.assisted[uid]||(STATE.assisted[uid]=[]);}
+function normFlag(s){return String(s).trim().toLowerCase().replace(/^foothold\{/,"").replace(/\}$/,"");}
 
 function renderRail(){
   mlist.innerHTML="";
-  MISSIONS.forEach((m,i)=>{
-    const unlocked=isUnlocked(i);
-    const done=STATE.done.includes(m.id);
-    const active=STATE.current===m.id;
-    const btn=document.createElement("button");
-    btn.className="mitem"+(active?" active":"")+(done?" done":"");
-    btn.disabled=!unlocked;
-    btn.innerHTML='<span class="num">'+(done?"✓":m.num)+'</span>'+
-      '<span class="mt"><b>'+esc(m.title)+'</b><small>'+(unlocked?m.code+" · "+m.est:"🔒 locked")+'</small></span>';
-    btn.onclick=()=>{if(unlocked){STATE.current=m.id;persist();renderAll();window.scrollTo({top:0,behavior:"smooth"});}};
-    mlist.appendChild(btn);
+  TRACKS.forEach(t=>{
+    const units=UNITS.filter(u=>u.track===t.id);
+    const doneN=units.filter(u=>STATE.done.includes(u.id)).length;
+    const head=document.createElement("div");
+    head.className="track-head";
+    head.innerHTML='<span>'+t.icon+" "+esc(t.label)+'</span><span class="tn">'+doneN+"/"+units.length+'</span>';
+    mlist.appendChild(head);
+    const ul=document.createElement("div");ul.className="mlist";
+    units.forEach(u=>{
+      const i=unitIndex(u.id);
+      const unlocked=isUnlocked(i);
+      const done=STATE.done.includes(u.id);
+      const active=STATE.current===u.id;
+      const cap=u.type==="capstone";
+      const btn=document.createElement("button");
+      btn.className="mitem"+(active?" active":"")+(done?" done":"")+(cap?" capstone":"");
+      btn.disabled=!unlocked;
+      const numtxt=done?"\u2713":(cap?"\u2691":u.num);
+      btn.innerHTML='<span class="num">'+numtxt+'</span>'+
+        '<span class="mt"><b>'+esc(u.title.replace(/^Capstone: /,""))+'</b><small>'+(unlocked?(u.code+" \u00b7 "+u.est):"\uD83D\uDD12 locked")+'</small></span>';
+      btn.onclick=()=>{if(unlocked){STATE.current=u.id;persist();renderAll();window.scrollTo({top:0,behavior:"smooth"});}};
+      ul.appendChild(btn);
+    });
+    mlist.appendChild(ul);
   });
 }
 
 function renderStats(){
   document.getElementById("xpval").textContent=STATE.xp;
   document.getElementById("donecount").textContent=STATE.done.length;
+  document.getElementById("donetot").textContent="/"+UNITS.length;
   const pct=Math.round(STATE.xp/maxXP()*100);
   document.getElementById("ring").style.setProperty("--p",pct);
   document.getElementById("ringpct").textContent=pct+"%";
+  document.getElementById("rankval").textContent=rankFor(STATE.xp);
 }
 
-function taskKey(mid){return STATE.tasksDone[mid]||(STATE.tasksDone[mid]=[]);}
+function allBadges(){
+  const list=[];
+  TRACKS.forEach(t=>{
+    const ids=UNITS.filter(u=>u.track===t.id).map(u=>u.id);
+    list.push({icon:t.icon,name:t.badge,desc:t.label+" complete",earned:ids.every(id=>STATE.done.includes(id))});
+  });
+  const caps=UNITS.filter(u=>u.type==="capstone").map(u=>u.id);
+  list.push({icon:"\uD83C\uDFF4",name:"Flagbearer",desc:"Solve your first capstone",earned:caps.some(id=>STATE.done.includes(id))});
+  list.push({icon:"\uD83E\uDD77",name:"No-Hints",desc:"Solve a capstone with zero hints",earned:(STATE.flags||[]).some(f=>f.noHint)});
+  list.push({icon:"\uD83D\uDCAF",name:"Completionist",desc:"Finish every unit",earned:UNITS.every(u=>STATE.done.includes(u.id))});
+  return list;
+}
+function renderTrophy(){
+  const pct=Math.round(STATE.xp/maxXP()*100);
+  document.getElementById("rankline").textContent="Rank: "+rankFor(STATE.xp);
+  document.getElementById("rankfill").style.width=pct+"%";
+  document.getElementById("xpsummary").textContent=STATE.xp+" / "+maxXP()+" XP \u00b7 "+STATE.done.length+" of "+UNITS.length+" units cleared";
+  const bwrap=document.getElementById("badges");bwrap.innerHTML="";
+  allBadges().forEach(b=>{
+    const d=document.createElement("div");d.className="badge"+(b.earned?"":" locked");
+    d.innerHTML='<span class="bi">'+b.icon+'</span><span><span class="bn">'+esc(b.name)+'</span><br><span class="bd">'+esc(b.desc)+'</span></span>';
+    bwrap.appendChild(d);
+  });
+  const vwrap=document.getElementById("vault");vwrap.innerHTML="";
+  const flags=STATE.flags||[];
+  if(!flags.length){vwrap.innerHTML='<div class="vaultempty">No flags captured yet. Clear a capstone to start the collection.</div>';}
+  else flags.forEach(f=>{
+    const d=document.createElement("div");d.className="vaultflag";
+    d.innerHTML='<span class="fc">'+esc(f.code)+'</span><span>'+esc(f.flag)+'</span>'+(f.noHint?'<span class="fn">no-hint \uD83E\uDD77</span>':"");
+    vwrap.appendChild(d);
+  });
+}
 
-function renderMission(){
-  const m=missionById(STATE.current);
+function renderUnit(){
+  const u=unitById(STATE.current);
+  if(u.type==="capstone")renderCapstone(u);else renderModule(u);
+}
+
+function renderModule(m){
   const doneTasks=taskKey(m.id);
-  const allTasksDone=m.tasks.every(t=>doneTasks.includes(t.id));
-  const quizDone=STATE.quizDone[m.id];
+  const assisted=assistKey(m.id);
+  const tr=trackOf(m);
   const missionDone=STATE.done.includes(m.id);
-
   let html="";
-  html+='<div class="ethics-strip"><b>⚑ Authorized lab only</b><span>Everything here is simulated in your browser. Use these skills only where you have written permission.</span></div>';
-
-  // header
-  html+='<div class="eyebrow">Module '+m.num+' · '+m.code+'</div>';
+  html+='<div class="ethics-strip"><b>\u2691 Authorized lab only</b><span>Everything here is simulated in your browser. Use these skills only where you have written permission.</span></div>';
+  html+='<div class="eyebrow">'+esc(tr.label)+' \u00b7 '+m.num+' \u00b7 '+m.code+'</div>';
   html+='<h1 class="mtitle">'+esc(m.title)+'</h1>';
   html+='<p class="msub">'+esc(m.sub)+'</p>';
-  html+='<div class="meta-row"><span class="chip on">⏱ '+m.est+'</span>'+m.tags.map(t=>'<span class="chip">'+esc(t)+'</span>').join("")+'</div>';
+  html+='<div class="meta-row"><span class="chip on">\u23f1 '+m.est+'</span>'+m.tags.map(t=>'<span class="chip">'+esc(t)+'</span>').join("")+'</div>';
 
-  // brief
   html+='<div class="sec"><div class="sec-head"><span class="k">A/</span><h3>The scenario</h3></div>';
-  html+='<div class="brief"><div class="from">'+esc(m.brief.from)+'</div>'+m.brief.lines.map(l=>'<p>'+esc(l)+'</p>').join("")+'</div></div>';
+  html+='<div class="brief"><div class="from">'+esc(m.brief.from)+'</div>'+m.brief.lines.map(l=>'<p>'+l+'</p>').join("")+'</div></div>';
 
-  // learn
-  html+='<div class="sec"><div class="sec-head"><span class="k">B/</span><h3>Learn the moves</h3><span class="note">read ·'+m.cards.length+' cards</span></div>';
+  html+='<div class="sec"><div class="sec-head"><span class="k">B/</span><h3>Learn the moves</h3><span class="note">read \u00b7 '+m.cards.length+' cards</span></div>';
   html+='<div class="cards">'+m.cards.map(c=>'<div class="card"><h4><span class="ci">'+esc(c.i)+'</span>'+esc(c.h)+'</h4>'+c.html+'</div>').join("")+'</div></div>';
 
-  // lab
   html+='<div class="sec"><div class="sec-head"><span class="k">C/</span><h3>Hands on the keyboard</h3><span class="note">lab</span></div>';
   html+='<div class="lab">';
-  html+='<div class="term-wrap"><div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span class="tt">analyst@kali — bash</span><span class="host" id="termhost"></span></div>';
+  html+='<div class="term-wrap"><div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span class="tt">'+esc(m.shell.user)+'@'+esc(m.shell.host)+' \u2014 bash</span><span class="host" id="termhost"></span></div>';
   html+='<div class="term" id="term" tabindex="0"></div>';
-  html+='<div class="term-input-row"><span class="ps" id="termps"></span><input class="term-input" id="terminput" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="type a command, then Enter…" /></div></div>';
-  // tasks
+  html+='<div class="term-input-row"><span class="ps" id="termps"></span><input class="term-input" id="terminput" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="type a command, then Enter\u2026" /></div></div>';
   html+='<div class="tasks"><h4>Objectives <span class="ct"><span id="taskcount">'+doneTasks.length+'</span>/'+m.tasks.length+'</span></h4>';
+  html+='<div class="subnote">Each ticks off only when you actually run the right command. Stuck? <b>hint</b> is free; <b>answer</b> reveals the exact command but costs half the XP.</div>';
   m.tasks.forEach(t=>{
     const td=doneTasks.includes(t.id);
+    const asst=assisted.includes(t.id);
+    const showAns=asst;
     html+='<div class="task'+(td?" done":"")+'" data-task="'+t.id+'">'+
-      '<span class="box">'+(td?"✓":"")+'</span>'+
-      '<span class="tb"><p>'+esc(t.p)+'</p><span class="ans">→ '+esc(t.ans)+'</span><span class="hint">'+esc(t.hint)+'</span></span>'+
-      '<button class="hintbtn" data-hint="'+t.id+'">hint</button></div>';
+      '<span class="box">'+(td?"\u2713":"")+'</span>'+
+      '<span class="tb"><p>'+esc(t.p)+'<span class="assist-note"'+(asst&&!td?' style="display:inline"':"")+'>(\u22125 XP)</span></p>'+
+      '<span class="ans"'+(showAns?' style="display:block"':"")+'>\u2192 '+esc(t.ans)+'</span>'+
+      '<span class="hint">'+esc(t.hint)+'</span></span>'+
+      '<span class="taskbtns"><button class="hintbtn" data-hint="'+t.id+'">hint</button><button class="ansbtn" data-ans="'+t.id+'">'+(showAns?"hide":"answer")+'</button></span></div>';
   });
   html+='</div></div></div>';
 
-  // quiz
   html+='<div class="sec"><div class="sec-head"><span class="k">D/</span><h3>Knowledge check</h3><span class="note">recall</span></div>';
   html+='<div class="quiz" id="quiz">';
   m.quiz.forEach((q,qi)=>{
@@ -1141,28 +1826,70 @@ function renderMission(){
   html+='<div class="actions"><button class="btn" id="checkbtn">Grade my answers</button><span class="result-note" id="quizresult"></span></div>';
   html+='</div>';
 
-  // completion + next
-  html+='<div class="complete-banner" id="cbanner"><h4>✓ Module '+m.num+' complete</h4><p id="cbtext"></p></div>';
-  const idx=missionIndex(m.id);
+  html+='<div class="complete-banner" id="cbanner"><h4>\u2713 '+m.code+' complete</h4><p id="cbtext"></p></div>';
+  const idx=unitIndex(m.id);
   html+='<div class="actions">';
-  if(idx<MISSIONS.length-1){
-    html+='<button class="btn ghost" id="nextbtn"'+(missionDone?"":" disabled")+'>Next up: '+esc(MISSIONS[idx+1].title)+' →</button>';
-  }else if(missionDone){
-    html+='<span class="result-note">You\'ve finished the course. Now take it to a real practice lab — Hack The Box, TryHackMe, PortSwigger Web Security Academy, OverTheWire.</span>';
-  }
+  if(idx<UNITS.length-1){html+='<button class="btn ghost" id="nextbtn"'+(missionDone?"":" disabled")+'>Next: '+esc(UNITS[idx+1].title.replace(/^Capstone: /,"Capstone \u2014 "))+' \u2192</button>';}
+  else if(missionDone){html+='<span class="result-note">You\u2019ve finished every track. Take it to a real range \u2014 Hack The Box, TryHackMe, PortSwigger, OverTheWire.</span>';}
   html+='</div>';
 
   main.innerHTML=html;
-
   wireLab(m);
   wireQuiz(m);
-  wireTaskHints();
+  wireTaskButtons(m);
   updateCompleteBanner(m);
 }
 
-/* ---- terminal wiring ---- */
-function wireLab(m){
-  const spec=m.shell;
+function renderCapstone(u){
+  const solved=STATE.done.includes(u.id);
+  const tr=trackOf(u);
+  const used=STATE.hintsUsed[u.id]||0;
+  let html="";
+  html+='<div class="ethics-strip"><b>\u2691 Capstone \u2014 simulated box</b><span>No step-by-step. Explore, work the chain, and capture the flag. Fewer hints = more XP.</span></div>';
+  html+='<div class="eyebrow">'+esc(tr.label)+' \u00b7 '+u.num+' \u00b7 '+u.code+'</div>';
+  html+='<h1 class="mtitle">'+esc(u.title)+'</h1>';
+  html+='<p class="msub">'+esc(u.sub)+'</p>';
+  html+='<div class="meta-row"><span class="chip on">\u23f1 '+u.est+'</span><span class="chip xp">\u2691 '+u.reward+' XP</span>'+u.tags.map(t=>'<span class="chip">'+esc(t)+'</span>').join("")+'</div>';
+
+  html+='<div class="sec"><div class="sec-head"><span class="k">A/</span><h3>The mission</h3></div>';
+  html+='<div class="brief"><div class="from">'+esc(u.brief.from)+'</div>'+u.brief.lines.map(l=>'<p>'+l+'</p>').join("")+'</div></div>';
+
+  html+='<div class="sec"><div class="sec-head"><span class="k">B/</span><h3>Your objective</h3></div>';
+  html+='<div class="cap-objective"><div class="goal">\uD83C\uDFAF '+esc(u.objective)+'</div><div class="rules">No checklist will tell you the steps. Use what the track taught you. When you find the flag, paste it below.</div></div></div>';
+
+  html+='<div class="sec"><div class="sec-head"><span class="k">C/</span><h3>The box</h3><span class="note">lab</span></div>';
+  html+='<div class="lab"><div class="term-wrap"><div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span class="tt">'+esc(u.shell.user)+'@'+esc(u.shell.host)+' \u2014 bash</span><span class="host" id="termhost"></span></div>';
+  html+='<div class="term big" id="term" tabindex="0"></div>';
+  html+='<div class="term-input-row"><span class="ps" id="termps"></span><input class="term-input" id="terminput" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="type a command, then Enter\u2026" /></div></div></div></div>';
+
+  html+='<div class="sec"><div class="sec-head"><span class="k">D/</span><h3>Submit the flag</h3></div>';
+  html+='<div class="flagbox"><form id="flagform"><div class="flag-row">';
+  html+='<input class="flag-input" id="flaginput" placeholder="FOOTHOLD{...}"'+(solved?" disabled":"")+' value="'+(solved?esc(u.flag):"")+'" autocomplete="off" />';
+  html+='<button class="btn" id="flagsubmit" type="submit"'+(solved?" disabled":"")+'>Capture</button></div></form>';
+  html+='<div class="flagstatus'+(solved?" ok":"")+'" id="flagstatus">'+(solved?"Captured \u2713":"")+'</div>';
+  html+='<details class="hints-wrap"><summary>Stuck? Reveal a hint ('+used+' used)</summary>';
+  u.hints.forEach((h,i)=>{
+    const shown=used>=(i+1);
+    html+='<div class="hintrow"><button class="btn ghost hintreveal" type="button"'+(shown?" disabled":"")+'>Reveal hint '+(i+1)+' <span class="pen">\u221210 XP</span></button>'+
+      '<div class="hinttext" id="hinttext'+i+'" style="display:'+(shown?"block":"none")+'">'+esc(h)+'</div></div>';
+  });
+  html+='</details></div></div>';
+
+  html+='<div class="cap-debrief'+(solved?" show":"")+'" id="capdebrief"><h4>\u2713 Flag captured \u2014 '+u.code+'</h4>'+u.debrief.map(p=>'<p>'+esc(p)+'</p>').join("")+'</div>';
+  const idx=unitIndex(u.id);
+  html+='<div class="actions">';
+  if(idx<UNITS.length-1){html+='<button class="btn ghost" id="nextbtn"'+(solved?"":" disabled")+'>Next: '+esc(UNITS[idx+1].title.replace(/^Capstone: /,"Capstone \u2014 "))+' \u2192</button>';}
+  else if(solved){html+='<span class="result-note">That\u2019s the whole course. Now go earn flags on a real range \u2014 Hack The Box, TryHackMe, PortSwigger, OverTheWire.</span>';}
+  html+='</div>';
+
+  main.innerHTML=html;
+  wireLab(u);
+  wireCapstone(u);
+}
+
+/* ---- terminal wiring (shared by modules and capstones) ---- */
+function wireLab(u){
+  const spec=u.shell;
   activeShell=makeShell({user:spec.user,host:spec.host,cwd:spec.cwd,fs:structuredClone(spec.fs),tools:spec.tools});
   const termEl=document.getElementById("term");
   const input=document.getElementById("terminput");
@@ -1181,23 +1908,21 @@ function wireLab(m){
   function echoLine(l){const d=document.createElement("div");d.innerHTML=l;termEl.appendChild(d);}
   function scroll(){termEl.scrollTop=termEl.scrollHeight;}
 
-  // banner
   termEl.innerHTML="";
-  echoLine(lineHTML({t:"Foothold lab · "+m.code+" ("+m.num+")",c:"cyan"}));
-  echoLine(lineHTML({t:"Simulated shell. Type the objectives on the right. 'help' lists commands.",c:"dim"}));
+  echoLine(lineHTML({t:"Foothold lab \u00b7 "+u.code,c:"cyan"}));
+  if(u.type==="capstone")echoLine(lineHTML({t:"No checklist. Explore, find the chain, capture the flag. 'help' lists commands.",c:"dim"}));
+  else echoLine(lineHTML({t:"Simulated shell. Work the objectives on the right. 'help' lists commands.",c:"dim"}));
   echoLine(lineHTML({t:" ",c:""}));
   refreshPS();
 
   function submit(raw){
-    const line=raw;
-    // echo the prompt + command
-    echoLine('<span class="l prompt-line">'+psHTML()+' <span class="cmd">'+esc(line)+'</span></span>');
-    const res=runCommand(activeShell,line);
+    echoLine('<span class="l prompt-line">'+psHTML()+' <span class="cmd">'+esc(raw)+'</span></span>');
+    const res=runCommand(activeShell,raw);
     if(res.clear){termEl.innerHTML="";}
     else{(res.lines||[]).forEach(l=>echoLine(lineHTML(l)));}
-    if(line.trim()){cmdHistory.push(line);histIdx=cmdHistory.length;}
+    if(raw.trim()){cmdHistory.push(raw);histIdx=cmdHistory.length;}
     refreshPS();scroll();
-    if(res.info&&line.trim())checkTasks(m,res.info);
+    if(res.info&&raw.trim()&&u.tasks)checkTasks(u,res.info);
   }
 
   input.addEventListener("keydown",e=>{
@@ -1209,11 +1934,7 @@ function wireLab(m){
       const comp=completeInput(input.value,activeShell);
       if(!comp)return;
       if(comp.value!=null)input.value=comp.value;
-      if(comp.options){
-        echoLine('<span class="l prompt-line">'+psHTML()+' <span class="cmd">'+esc(input.value)+'</span></span>');
-        echoLine(lineHTML({t:comp.options.join("  "),c:"dim"}));
-        scroll();
-      }
+      if(comp.options){echoLine('<span class="l prompt-line">'+psHTML()+' <span class="cmd">'+esc(input.value)+'</span></span>');echoLine(lineHTML({t:comp.options.join("  "),c:"dim"}));scroll();}
     }
   });
   const termWrap=termEl.closest(".term-wrap");
@@ -1222,22 +1943,17 @@ function wireLab(m){
     if(!navigator.clipboard||!navigator.clipboard.readText)return;
     navigator.clipboard.readText().then(txt=>{
       if(txt==null)return;
-      const clean=txt.replace(/\r/g,"").split("\n")[0]; // single command line
-      const s=input.selectionStart??input.value.length, e=input.selectionEnd??input.value.length;
-      input.value=input.value.slice(0,s)+clean+input.value.slice(e);
-      const p=s+clean.length; input.focus(); try{input.setSelectionRange(p,p);}catch(_){}
+      const clean=txt.replace(/\r/g,"").split("\n")[0];
+      const s=input.selectionStart==null?input.value.length:input.selectionStart;
+      const en=input.selectionEnd==null?input.value.length:input.selectionEnd;
+      input.value=input.value.slice(0,s)+clean+input.value.slice(en);
+      const p=s+clean.length;input.focus();try{input.setSelectionRange(p,p);}catch(_){}
     }).catch(()=>{});
   }
-  function doCopy(){
-    const sel=selText();
-    if(sel&&navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(sel).catch(()=>{});
-  }
-  // click focuses the command line — but not while the user is selecting output text
+  function doCopy(){const sel=selText();if(sel&&navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(sel).catch(()=>{});}
   termEl.addEventListener("click",()=>{if(!selText())input.focus();});
   main.querySelector(".term-input-row").addEventListener("click",()=>input.focus());
-  // right-click pastes into the command line (terminal convention)
   termWrap.addEventListener("contextmenu",e=>{e.preventDefault();doPaste();});
-  // ctrl/cmd+shift+C copies the selection, ctrl/cmd+shift+V pastes
   termWrap.addEventListener("keydown",e=>{
     if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==="c"||e.key==="C")){e.preventDefault();doCopy();}
     else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==="v"||e.key==="V")){e.preventDefault();doPaste();}
@@ -1245,30 +1961,31 @@ function wireLab(m){
 }
 
 function checkTasks(m,info){
-  const doneTasks=taskKey(m.id);
+  if(!m.tasks)return;
+  const doneTasks=taskKey(m.id);const assisted=assistKey(m.id);
   let changed=false;
   m.tasks.forEach(t=>{
     if(!doneTasks.includes(t.id)){
       let pass=false;try{pass=t.ok(info,activeShell);}catch(e){pass=false;}
-      if(pass){doneTasks.push(t.id);changed=true;awardXP(10);
+      if(pass){
+        doneTasks.push(t.id);changed=true;
+        const asst=assisted.includes(t.id);const gain=asst?5:10;awardXP(gain);
         const el=main.querySelector('.task[data-task="'+t.id+'"]');
-        if(el){el.classList.add("done");el.querySelector(".box").textContent="✓";
-          el.querySelector(".ans").style.display="block";
-          flashTerm(t);}
+        if(el){el.classList.add("done");el.querySelector(".box").textContent="\u2713";
+          const note=el.querySelector(".assist-note");if(note)note.style.display="none";
+          flashTerm(gain);}
       }
     }
   });
   if(changed){document.getElementById("taskcount").textContent=doneTasks.length;persist();updateCompleteBanner(m);}
 }
-function flashTerm(t){
+function flashTerm(gain){
   const termEl=document.getElementById("term");if(!termEl)return;
-  const d=document.createElement("div");d.innerHTML=lineHTML({t:"  ✓ objective complete  (+10 XP)",c:"green"});
+  const d=document.createElement("div");d.innerHTML=lineHTML({t:"  \u2713 objective complete  (+"+gain+" XP)",c:"green"});
   termEl.appendChild(d);termEl.scrollTop=termEl.scrollHeight;
 }
+function awardXP(n){STATE.xp=Math.max(0,Math.min(maxXP(),STATE.xp+n));renderStats();}
 
-function awardXP(n){STATE.xp=Math.min(maxXP(),STATE.xp+n);renderStats();}
-
-/* ---- quiz wiring ---- */
 function wireQuiz(m){
   const quiz=document.getElementById("quiz");
   const picks={};
@@ -1285,43 +2002,43 @@ function wireQuiz(m){
   checkbtn.onclick=()=>{
     if(quiz.dataset.graded)return;
     if(Object.keys(picks).length<m.quiz.length){document.getElementById("quizresult").textContent="Answer every question first.";return;}
-    quiz.dataset.graded="1";
-    let correct=0;
+    quiz.dataset.graded="1";let correct=0;
     m.quiz.forEach((q,qi)=>{
-      const sel=picks[qi];
-      const qEl=quiz.querySelector('.q[data-q="'+qi+'"]');
-      qEl.querySelectorAll(".opt").forEach(b=>{
-        b.classList.add("locked");
-        const oi=parseInt(b.dataset.oi,10);
-        if(oi===q.a){b.classList.add("correct");b.querySelector(".mk").textContent="✓";}
-        if(oi===sel&&sel!==q.a){b.classList.add("wrong");b.querySelector(".mk").textContent="✕";}
-      });
+      const sel=picks[qi];const qEl=quiz.querySelector('.q[data-q="'+qi+'"]');
+      qEl.querySelectorAll(".opt").forEach(b=>{b.classList.add("locked");const oi=parseInt(b.dataset.oi,10);
+        if(oi===q.a){b.classList.add("correct");b.querySelector(".mk").textContent="\u2713";}
+        if(oi===sel&&sel!==q.a){b.classList.add("wrong");b.querySelector(".mk").textContent="\u2715";}});
       qEl.querySelector(".expl").style.display="block";
       if(sel===q.a)correct++;
     });
-    const firstTime=!STATE.quizDone[m.id];
-    STATE.quizDone[m.id]=true;
+    const firstTime=!STATE.quizDone[m.id];STATE.quizDone[m.id]=true;
     if(firstTime)awardXP(correct*10);
-    document.getElementById("quizresult").textContent=correct+" / "+m.quiz.length+" correct"+(correct<m.quiz.length?" — review the explanations.":" — clean sweep.");
-    checkbtn.disabled=true;
-    persist();updateCompleteBanner(m);
+    document.getElementById("quizresult").textContent=correct+" / "+m.quiz.length+" correct"+(correct<m.quiz.length?" \u2014 review the explanations.":" \u2014 clean sweep.");
+    checkbtn.disabled=true;persist();updateCompleteBanner(m);
   };
-  if(prev){/* already graded in a past session: reveal answers, no re-award */
-    let correct=0;
-    m.quiz.forEach((q,qi)=>{
-      const qEl=quiz.querySelector('.q[data-q="'+qi+'"]');
-      qEl.querySelectorAll(".opt").forEach(b=>{b.classList.add("locked");if(parseInt(b.dataset.oi,10)===q.a){b.classList.add("correct");b.querySelector(".mk").textContent="✓";}});
-      qEl.querySelector(".expl").style.display="block";correct++;
-    });
+  if(prev){
+    m.quiz.forEach((q,qi)=>{const qEl=quiz.querySelector('.q[data-q="'+qi+'"]');
+      qEl.querySelectorAll(".opt").forEach(b=>{b.classList.add("locked");if(parseInt(b.dataset.oi,10)===q.a){b.classList.add("correct");b.querySelector(".mk").textContent="\u2713";}});
+      qEl.querySelector(".expl").style.display="block";});
     quiz.dataset.graded="1";checkbtn.disabled=true;
-    document.getElementById("quizresult").textContent="Already passed — explanations shown.";
+    document.getElementById("quizresult").textContent="Already passed \u2014 explanations shown.";
   }
 }
 
-function wireTaskHints(){
+function wireTaskButtons(m){
   main.querySelectorAll(".hintbtn").forEach(b=>{
     b.onclick=()=>{const el=main.querySelector('.task[data-task="'+b.dataset.hint+'"] .hint');
       const open=el.style.display==="block";el.style.display=open?"none":"block";b.textContent=open?"hint":"hide";};
+  });
+  main.querySelectorAll(".ansbtn").forEach(b=>{
+    b.onclick=()=>{
+      const id=b.dataset.ans;const taskEl=main.querySelector('.task[data-task="'+id+'"]');
+      const ansEl=taskEl.querySelector(".ans");
+      if(ansEl.style.display==="block"){ansEl.style.display="none";b.textContent="answer";return;}
+      const done=taskKey(m.id).includes(id);const assisted=assistKey(m.id);
+      if(!done&&!assisted.includes(id)){assisted.push(id);persist();const note=taskEl.querySelector(".assist-note");if(note)note.style.display="inline";}
+      ansEl.style.display="block";b.textContent="hide";
+    };
   });
 }
 
@@ -1329,29 +2046,57 @@ function updateCompleteBanner(m){
   const doneTasks=taskKey(m.id);
   const allTasksDone=m.tasks.every(t=>doneTasks.includes(t.id));
   const quizDone=STATE.quizDone[m.id];
-  const banner=document.getElementById("cbanner");
-  const nextbtn=document.getElementById("nextbtn");
+  const banner=document.getElementById("cbanner");const nextbtn=document.getElementById("nextbtn");
   if(allTasksDone&&quizDone){
     if(!STATE.done.includes(m.id)){STATE.done.push(m.id);persist();renderRail();renderStats();}
-    const idx=missionIndex(m.id);
+    const idx=unitIndex(m.id);
     banner.classList.add("show");
-    document.getElementById("cbtext").textContent=idx<MISSIONS.length-1
-      ? "Objectives cleared and knowledge check passed. The next module is unlocked in the rail."
-      : "You've worked a full assessment end to end — recon to root to Metasploit. Take it to a real practice lab next.";
+    document.getElementById("cbtext").textContent=idx<UNITS.length-1?"Objectives cleared and knowledge check passed. The next unit is unlocked in the rail.":"You\u2019ve worked every track end to end.";
     if(nextbtn)nextbtn.disabled=false;
-  }else{
-    banner.classList.remove("show");
-    if(nextbtn)nextbtn.disabled=true;
-  }
+  }else{banner.classList.remove("show");if(nextbtn)nextbtn.disabled=true;}
 }
 
-function renderAll(){renderRail();renderStats();renderMission();
+function wireCapstone(u){
+  const form=document.getElementById("flagform");
+  const inp=document.getElementById("flaginput");
+  const status=document.getElementById("flagstatus");
+  function win(reward,noHint){
+    status.textContent="Flag accepted  +"+reward+" XP"+(noHint?"   \u00b7 NO-HINT BONUS \uD83E\uDD77":"");
+    status.className="flagstatus ok";
+    inp.disabled=true;document.getElementById("flagsubmit").disabled=true;
+    document.getElementById("capdebrief").classList.add("show");
+    const nb=document.getElementById("nextbtn");if(nb)nb.disabled=false;
+  }
+  form.onsubmit=(e)=>{
+    e.preventDefault();
+    if(STATE.done.includes(u.id))return;
+    if(normFlag(inp.value)===normFlag(u.flag)){
+      const used=STATE.hintsUsed[u.id]||0;const noHint=used===0;
+      const reward=Math.max(10,(u.reward||40)-used*10);
+      STATE.done.push(u.id);awardXP(reward);
+      (STATE.flags=STATE.flags||[]).push({code:u.code,flag:u.flag,noHint});
+      persist();renderRail();renderStats();
+      win(reward,noHint);
+    }else{status.textContent="Not quite \u2014 that flag isn\u2019t right. Keep digging.";status.className="flagstatus bad";}
+  };
+  main.querySelectorAll(".hintreveal").forEach((b,i)=>{
+    b.onclick=()=>{
+      const n=i+1;const used=STATE.hintsUsed[u.id]||0;
+      if(n>used){STATE.hintsUsed[u.id]=n;persist();renderStats();}
+      const ht=document.getElementById("hinttext"+i);if(ht)ht.style.display="block";
+      b.disabled=true;
+    };
+  });
+}
+
+function renderAll(){
+  renderRail();renderStats();renderUnit();
   const nb=document.getElementById("nextbtn");
-  if(nb)nb.onclick=()=>{const idx=missionIndex(STATE.current);if(idx<MISSIONS.length-1){STATE.current=MISSIONS[idx+1].id;persist();renderAll();window.scrollTo({top:0,behavior:"smooth"});}};
+  if(nb)nb.onclick=()=>{const idx=unitIndex(STATE.current);if(idx<UNITS.length-1){STATE.current=UNITS[idx+1].id;persist();renderAll();window.scrollTo({top:0,behavior:"smooth"});}};
 }
 
 /* ============================================================
-   TOP BAR + GATE
+   TOP BAR + GATE + TROPHY
    ============================================================ */
 const gate=document.getElementById("gate");
 const ackbox=document.getElementById("ackbox");
@@ -1359,6 +2104,11 @@ const ackbtn=document.getElementById("ackbtn");
 ackbox.addEventListener("change",()=>{ackbtn.disabled=!ackbox.checked;});
 ackbtn.addEventListener("click",()=>{STATE.ack=true;gate.classList.add("hide");persist();
   setTimeout(()=>{const i=document.getElementById("terminput");if(i)i.focus();},100);});
+
+const trophy=document.getElementById("trophy");
+document.getElementById("trophybtn").onclick=()=>{renderTrophy();trophy.classList.remove("hide");};
+document.getElementById("trophyclose").onclick=()=>trophy.classList.add("hide");
+trophy.addEventListener("click",e=>{if(e.target===trophy)trophy.classList.add("hide");});
 
 function applyTheme(t){if(t)document.documentElement.setAttribute("data-theme",t);}
 let themePref=null;try{themePref=localStorage.getItem("foothold.theme");}catch(e){}
@@ -1370,16 +2120,19 @@ document.getElementById("themebtn").onclick=()=>{
   try{localStorage.setItem("foothold.theme",next);}catch(e){}
 };
 document.getElementById("resetbtn").onclick=()=>{
-  const term=document.getElementById("resetbtn");
-  if(term.dataset.armed){STATE=structuredClone(DEFAULT_STATE);STATE.ack=true;persist();renderAll();term.dataset.armed="";term.style.color="";}
-  else{term.dataset.armed="1";term.style.color="var(--crit)";term.title="Click again to confirm reset";
-    setTimeout(()=>{term.dataset.armed="";term.style.color="";term.title="Reset all progress";},3000);}
+  const btn=document.getElementById("resetbtn");
+  if(btn.dataset.armed){STATE=structuredClone(DEFAULT_STATE);STATE.ack=true;persist();renderAll();btn.dataset.armed="";btn.style.color="";}
+  else{btn.dataset.armed="1";btn.style.color="var(--crit)";btn.title="Click again to confirm reset";
+    setTimeout(()=>{btn.dataset.armed="";btn.style.color="";btn.title="Reset all progress";},3000);}
 };
 
-/* ---- markdown export: hand over mission progress ---- */
+/* markdown export: progress table */
 addEventListener("claude:export",e=>{
-  const rows=MISSIONS.map(m=>({
-    "Module":m.num+" "+m.title,"Topic":m.code,"Status":STATE.done.includes(m.id)?"complete":(STATE.current===m.id?"in progress":"locked/pending")
+  const rows=UNITS.map(u=>({
+    "Unit":u.num+" "+u.title.replace(/^Capstone: /,""),
+    "Track":trackOf(u).label,
+    "Type":u.type,
+    "Status":STATE.done.includes(u.id)?"complete":(STATE.current===u.id?"in progress":"locked/pending")
   }));
   e.detail.setRows("#mlist",rows);
 });
@@ -1390,13 +2143,15 @@ addEventListener("claude:export",e=>{
 function boot(hotData){
   const ls=loadLS();
   STATE=Object.assign(structuredClone(DEFAULT_STATE),ls||{},hotData||{});
-  // sanity: ensure current is unlocked
-  if(!missionById(STATE.current))STATE.current="m0";
+  if(!unitById(STATE.current))STATE.current="lx1";
+  if(!STATE.assisted)STATE.assisted={};
+  if(!STATE.hintsUsed)STATE.hintsUsed={};
+  if(!STATE.flags)STATE.flags=[];
   renderAll();
   if(STATE.ack)gate.classList.add("hide");else gate.classList.remove("hide");
 }
-window.claude?.hot?.snapshot?.(()=>STATE);
-if(window.claude?.hot?.ready){window.claude.hot.ready(boot);}else{boot(null);}
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>STATE);
+if(window.claude&&window.claude.hot&&window.claude.hot.ready){window.claude.hot.ready(boot);}else{boot(null);}
 </script>
 </body>
 </html>
